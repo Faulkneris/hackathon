@@ -16,7 +16,9 @@ import { PulseStep } from "./steps/PulseStep";
 import { ChangeStep } from "./steps/ChangeStep";
 import { Button } from "./ui";
 
-const KEY = "outgrow-v4";
+// Progress lives only in this browser tab: a refresh keeps it, every new visit starts clean
+// on "The problem" with the example loaded (so a reviewer never sees steps already ticked).
+const KEY = "outgrow-v5";
 
 export const VIEWS = [
   { name: "The problem", term: "", icon: LayoutGrid, ask: "" },
@@ -215,7 +217,8 @@ export default function Outgrow() {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(KEY);
+      localStorage.removeItem("outgrow-v4");
+      const raw = sessionStorage.getItem(KEY);
       if (raw) {
         const saved = JSON.parse(raw);
         // Fill in any missing parts so old or damaged saved data can't crash the app.
@@ -228,7 +231,7 @@ export default function Outgrow() {
   }, []);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(KEY, JSON.stringify({ team, view, simple }));
+    if (loaded) sessionStorage.setItem(KEY, JSON.stringify({ team, view, simple }));
   }, [team, view, simple, loaded]);
 
   // Phone step menu scrolls sideways: keep the current step's tab in view.
