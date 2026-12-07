@@ -121,6 +121,7 @@ function ThemeToggle({ dark, onFlip }: { dark: boolean; onFlip: () => void }) {
 
 function AppearanceMenu({ a }: { a: ReturnType<typeof useAppearance> }) {
   const [open, setOpen] = useState(false);
+  const [top, setTop] = useState(60);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -142,7 +143,10 @@ function AppearanceMenu({ a }: { a: ReturnType<typeof useAppearance> }) {
         aria-label="Appearance"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={(e) => {
+          setTop(e.currentTarget.getBoundingClientRect().bottom + 8);
+          setOpen(!open);
+        }}
         className={`${iconBtn} gap-1.5 font-semibold text-fg`}
       >
         <span className="text-[length:calc(14px*var(--fs))]">Aa</span>
@@ -151,7 +155,9 @@ function AppearanceMenu({ a }: { a: ReturnType<typeof useAppearance> }) {
         <div
           role="dialog"
           aria-label="Appearance"
-          className="absolute right-0 top-11 z-40 w-[min(300px,calc(100vw-24px))] rounded-[16px] border border-line bg-surface p-4 shadow-frame"
+          // Phones: the button isn't at the screen edge, so pin the menu to the screen instead of the button.
+          style={{ "--menu-top": `${top}px` } as React.CSSProperties}
+          className="fixed inset-x-3 top-[var(--menu-top)] z-40 max-h-[calc(100svh-var(--menu-top)-12px)] overflow-y-auto rounded-[16px] border border-line bg-surface p-4 shadow-frame sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:max-h-none sm:w-[300px]"
         >
           <p className="mb-2 text-[length:calc(12px*var(--fs))] font-semibold text-muted">Text size</p>
           <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Text size">
@@ -329,7 +335,7 @@ export default function Outgrow() {
             <div className={`mx-auto flex flex-wrap items-center gap-2 px-4 py-2.5 sm:flex-nowrap sm:px-6 ${simple ? "max-w-[760px]" : "lg:px-7"}`}>
               <div className={`flex items-center gap-2 ${simple ? "" : "lg:hidden"}`}>
                 <Logo />
-                <span className={`text-[length:calc(15px*var(--fs))] font-semibold tracking-[-0.02em] ${simple ? "hidden sm:inline" : ""}`}>{APP.name}</span>
+                <span className={`text-[length:calc(15px*var(--fs))] font-semibold tracking-[-0.02em] ${simple ? "hidden sm:inline" : "hidden min-[360px]:inline"}`}>{APP.name}</span>
               </div>
               {simple && (
                 <label className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">

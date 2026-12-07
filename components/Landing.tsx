@@ -215,7 +215,7 @@ export default function Landing() {
           <TeamField progress={story.value} className="absolute inset-0" />
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_20%_45%,rgb(8_9_10/.85),transparent_70%)]" />
           <div
-            className="relative mx-auto flex h-full max-w-[1080px] flex-col justify-start px-5 pt-[108px] lg:justify-center lg:pt-0"
+            className="relative mx-auto flex h-full max-w-[1080px] flex-col justify-start px-5 pt-[118px] sm:pt-[108px] lg:justify-center lg:pt-0"
             style={{ opacity: 1 - clamp((sp - 0.04) / 0.12) * 0.82, transform: `translateY(${-clamp(sp / 0.2) * 24}px)` }}
           >
             <div className="max-w-[600px]">
@@ -227,11 +227,11 @@ export default function Landing() {
               >
                 Stop being the bottleneck.
               </h1>
-              <p className={`mt-5 max-w-[540px] text-[length:calc(19px*var(--fs))] leading-relaxed text-muted`}>
+              <p className="mt-4 max-w-[540px] text-[length:calc(17px*var(--fs))] leading-relaxed text-muted sm:mt-5 sm:text-[length:calc(19px*var(--fs))]">
                 Outgrow tells every hire <b className="text-fg">who their boss is</b>, <b className="text-fg">what their goal is</b> and{" "}
                 <b className="text-fg">what they decide alone</b>, so the founders get their week back and the team keeps growing.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-6 flex flex-wrap gap-3 sm:mt-8">
                 {cta(true)}
                 <a
                   href="#how"
@@ -253,7 +253,7 @@ export default function Landing() {
               <dt className="inline">busiest founder </dt>
               <dd className={`inline ${hoursNow > SIM.limit ? "text-bad" : "text-good"}`}>{hoursNow} h/wk</dd>
             </div>
-            <div>
+            <div className="hidden sm:block">
               <dt className="inline">mode </dt>
               <dd className="inline text-fg">{re > 0.05 ? "with outgrow" : "as-is"}</dd>
             </div>
@@ -262,7 +262,7 @@ export default function Landing() {
           {/* Scene caption */}
           <p
             aria-live="polite"
-            className={`absolute inset-x-5 bottom-10 mx-auto max-w-[760px] text-center text-[length:calc(22px*var(--fs))] font-[550] leading-snug tracking-[-0.02em] transition-colors duration-500 sm:text-[length:calc(30px*var(--fs))] ${scene.tone}`}
+            className={`absolute inset-x-5 bottom-6 mx-auto max-w-[760px] text-center text-[length:calc(19px*var(--fs))] sm:bottom-10 sm:text-[length:calc(22px*var(--fs))] font-[550] leading-snug tracking-[-0.02em] transition-colors duration-500 sm:text-[length:calc(30px*var(--fs))] ${scene.tone}`}
           >
             {scene.text}
           </p>
@@ -412,7 +412,7 @@ function Breaks({ bps }: { bps: BreakPoint[] }) {
     <div ref={ref} className={`${BOX} p-5 sm:p-7`}>
       <p className="text-[length:calc(15px*var(--fs))] font-semibold">What breaks, and when</p>
       {/* 5 -> 25 track */}
-      <div className="relative mx-2 mb-2 mt-10 h-10">
+      <div className="relative mx-2 mb-2 mt-12 h-10 sm:mt-10">
         <div className="absolute inset-x-0 top-1/2 h-px bg-white/10" />
         <div
           className="absolute left-0 top-1/2 h-px bg-gradient-to-r from-white/50 via-bad to-bad transition-[width] duration-[1600ms] ease-[cubic-bezier(.2,.8,.2,1)]"
@@ -433,7 +433,12 @@ function Breaks({ bps }: { bps: BreakPoint[] }) {
             className={`absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition-all duration-500 ${seen ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}
             style={{ left: pos(b.at), transitionDelay: `${300 + i * 180}ms` }}
           >
-            <span className="num absolute -top-6 font-mono text-[length:calc(11px*var(--fs))] font-semibold text-bad">{b.at}</span>
+            {/* phones: close break points would collide, so every other label sits one row higher */}
+            <span
+              className={`num absolute font-mono text-[length:calc(11px*var(--fs))] font-semibold text-bad ${i % 2 ? "-top-10 sm:-top-6" : "-top-6"}`}
+            >
+              {b.at}
+            </span>
             <span className="h-3 w-3 rounded-full border-2 border-bad bg-bg shadow-[0_0_0_4px_rgba(255,92,80,.12)]" />
           </span>
         ))}
