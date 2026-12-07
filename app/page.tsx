@@ -1,5 +1,5 @@
-import Outgrow from "@/components/Outgrow";
+import Landing from "@/components/Landing";
 
 export default function Page() {
-  return <Outgrow />;
+  return <Landing />;
 }

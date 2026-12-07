@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, Compass, HeartPulse, LayoutGrid, Maximize2, Minimize2, Moon, Network, Route, Sun, Target, Users } from "lucide-react";
 import { APP } from "@/lib/theory";
@@ -270,10 +271,10 @@ export default function Outgrow() {
       <div className={simple ? "" : "lg:flex lg:min-h-[calc(100vh-24px)] lg:rounded-[26px] lg:bg-bg lg:shadow-frame"}>
         {/* Sidebar (full view, desktop) */}
         <aside className={`sticky top-3 h-[calc(100vh-24px)] w-[252px] shrink-0 flex-col px-3 py-4 ${simple ? "hidden" : "hidden lg:flex"}`}>
-          <div className="flex items-center gap-2 px-2 py-1">
+          <Link href="/" className="flex items-center gap-2 px-2 py-1" title="About Outgrow">
             <Logo />
             <span className="text-[length:calc(16px*var(--fs))] font-semibold tracking-[-0.02em]">{APP.name}</span>
-          </div>
+          </Link>
           <nav aria-label="Sections" className="mt-4 space-y-0.5">
             {VIEWS.map((v, i) => {
               const active = i === view;
