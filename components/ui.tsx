@@ -1,13 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
-import type { Decision } from "@/lib/types";
-
-export interface StepProps {
-  d: Decision;
-  set: (fn: (d: Decision) => Decision) => void;
-  go: (step: number) => void;
-}
+import { useState, type ReactNode } from "react";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>{children}</section>;
@@ -38,7 +31,7 @@ export function Button({
   const styles = {
     primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-300",
     ghost: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:text-slate-300",
-    danger: "bg-rose-600 text-white hover:bg-rose-700",
+    danger: "border border-rose-200 bg-white text-rose-600 hover:bg-rose-50",
   }[variant];
   return (
     <button
@@ -65,58 +58,66 @@ export function Text({
   onChange,
   placeholder,
   type = "text",
+  className = "",
 }: {
   label?: string;
   value: string | number;
   onChange: (v: string) => void;
   placeholder?: string;
   type?: string;
+  className?: string;
 }) {
   return (
-    <label className="block">
+    <label className={`block ${className}`}>
       {label && <Label>{label}</Label>}
       <input type={type} className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }
 
-export function Area({
+export function Select({
   label,
   value,
   onChange,
-  placeholder,
+  options,
 }: {
   label?: string;
   value: string;
   onChange: (v: string) => void;
-  placeholder?: string;
+  options: { value: string; label: string }[];
 }) {
   return (
     <label className="block">
       {label && <Label>{label}</Label>}
-      <textarea rows={3} className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
     </label>
   );
 }
 
-export function Choice<T extends string | boolean>({
+export function Segmented<T extends string>({
   value,
-  options,
   onChange,
+  options,
 }: {
-  value: T | null;
-  options: { value: T; label: string }[];
+  value: T;
   onChange: (v: T) => void;
+  options: { value: T; label: string }[];
 }) {
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
       {options.map((o) => (
         <button
-          key={String(o.value)}
+          key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`flex-1 rounded-xl border px-3 py-2 text-sm font-medium ${
-            value === o.value ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-300 bg-white text-slate-600"
+          className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-medium ${
+            value === o.value ? "bg-white text-brand-700 shadow-sm" : "text-slate-500"
           }`}
         >
           {o.label}
@@ -126,66 +127,58 @@ export function Choice<T extends string | boolean>({
   );
 }
 
-export function Alert({
-  tone = "amber",
-  title,
-  children,
-}: {
-  tone?: "amber" | "rose" | "blue" | "green";
-  title: ReactNode;
-  children?: ReactNode;
-}) {
+export function Warn({ title, children, tone = "amber" }: { title: string; children?: ReactNode; tone?: "amber" | "rose" | "green" | "brand" }) {
   const t = {
-    amber: "border-amber-300 bg-amber-50 text-amber-900",
-    rose: "border-rose-300 bg-rose-50 text-rose-900",
-    blue: "border-brand-100 bg-brand-50 text-brand-700",
-    green: "border-emerald-300 bg-emerald-50 text-emerald-900",
+    amber: "border-amber-200 bg-amber-50 text-amber-900",
+    rose: "border-rose-200 bg-rose-50 text-rose-900",
+    green: "border-emerald-200 bg-emerald-50 text-emerald-900",
+    brand: "border-brand-100 bg-brand-50 text-brand-700",
   }[tone];
   return (
-    <div className={`rounded-xl border p-3 text-sm ${t}`}>
+    <div className={`rounded-xl border px-3 py-2 text-sm ${t}`}>
       <p className="font-semibold">{title}</p>
-      {children && <div className="mt-1">{children}</div>}
+      {children && <div className="mt-0.5 text-[13px] leading-snug opacity-90">{children}</div>}
     </div>
   );
 }
 
-export function Nav({ back, next, nextLabel = "Continue", nextDisabled }: {
-  back?: () => void;
-  next?: () => void;
-  nextLabel?: string;
-  nextDisabled?: boolean;
-}) {
-  return (
-    <div className="flex gap-3 pt-2">
-      {back && (
-        <Button variant="ghost" onClick={back} className="flex-1">
-          Back
-        </Button>
-      )}
-      {next && (
-        <Button onClick={next} disabled={nextDisabled} className="flex-[2]">
-          {nextLabel}
-        </Button>
-      )}
-    </div>
-  );
-}
-
-export function CopyButton({ text, label = "Copy for group chat" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+  const [done, setDone] = useState(false);
   return (
     <Button
       variant="ghost"
-      className="w-full"
+      className="!px-3 !py-1.5 text-xs"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
-          alert("Copied. Paste it in your group chat.");
         } catch {
-          prompt("Copy this text:", text);
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
         }
+        setDone(true);
+        setTimeout(() => setDone(false), 1500);
       }}
     >
-      {label}
+      {done ? "Copied ✓" : label}
     </Button>
+  );
+}
+
+export function NextBack({ go, step, nextLabel }: { go: (s: number) => void; step: number; nextLabel?: string }) {
+  return (
+    <div className="flex justify-between gap-2 pt-2">
+      {step > 0 ? (
+        <Button variant="ghost" onClick={() => go(step - 1)}>
+          ← Back
+        </Button>
+      ) : (
+        <span />
+      )}
+      {nextLabel && <Button onClick={() => go(step + 1)}>{nextLabel} →</Button>}
+    </div>
   );
 }

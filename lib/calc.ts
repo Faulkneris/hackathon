@@ -1,162 +1,175 @@
-import type { Ballot, Criterion, Decision, Founder, Option, Shortcuts } from "./types";
+import { ADKAR, ADKAR_KOTTER, D_LEVELS, D_MATRIX, FAYOL, FIX_KOTTER, KOTTER, LEWIN, OKR, PULSE, STYLES } from "./theory";
+import type { DLevel, Style } from "./theory";
+import type { Lead, Person, RoleCard, Team } from "./types";
 
-export const activeOptions = (d: Decision): Option[] =>
-  d.options.filter((o) => o.name.trim() && o.feasible && o.affordable && o.satisfactory);
+export const uid = () => Math.random().toString(36).slice(2, 9);
 
-export const namedFounders = (d: Decision): Founder[] => d.founders.filter((f) => f.name.trim());
-export const namedCriteria = (d: Decision): Criterion[] => d.criteria.filter((c) => c.name.trim());
+export const founders = (t: Team) => t.people.filter((p) => p.founder);
+export const hires = (t: Team) => t.people.filter((p) => !p.founder);
+export const nameOf = (t: Team, id: string) => t.people.find((p) => p.id === id)?.name || "—";
 
-export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-const range = (xs: number[]) => (xs.length ? Math.max(...xs) - Math.min(...xs) : 0);
+export const emptyRole = (): RoleCard => ({ owns: "", decides: "", objective: "", krs: ["", ""], rhythm: OKR.rhythms[1] });
+export const defaultLead = (): Lead => ({ competence: "some", commitment: "variable", current: "S2" });
+export const roleOf = (t: Team, id: string) => t.roles[id] || emptyRole();
+export const leadOf = (t: Team, id: string) => t.lead[id] || defaultLead();
+export const adkarOf = (t: Team, id: string) => t.adkar[id] || [false, false, false, false, false];
 
-export const euro = (n: number) =>
-  `${n < 0 ? "−" : ""}€${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
+// ---------- Fayol ----------
+export function founderLoad(t: Team, f: Person) {
+  const tasks = t.tasks.filter((x) => x.founderId === f.id);
+  const taskHours = tasks.reduce((s, x) => s + (x.hours || 0), 0);
+  const hours = f.hours ?? taskHours;
+  const handOff = tasks.filter((x) => x.hireCould);
+  return { tasks, taskHours, hours, handOff, overloaded: hours > FAYOL.founderHoursLimit, flagged: hours > FAYOL.founderHoursLimit || handOff.length > 0 };
+}
 
-export const weightSum = (b: Ballot, criteria: Criterion[]) =>
-  criteria.reduce((s, c) => s + (Number(b.weights[c.id]) || 0), 0);
+export function authorityGaps(t: Team) {
+  return t.tasks.filter((x) => x.hireCould && x.handTo && x.decider !== x.handTo);
+}
 
-/** One founder's weighted score for one option (scale 1–5). */
-export function founderScore(b: Ballot, optionId: string, criteria: Criterion[]): number {
-  return criteria.reduce(
-    (s, c) => s + ((Number(b.weights[c.id]) || 0) / 100) * (b.scores[optionId]?.[c.id] || 0),
-    0,
+export function multiBoss(t: Team) {
+  return hires(t).filter((h) => h.reportsTo.length >= 2);
+}
+
+// ---------- OKR ----------
+const DATE_RE =
+  /\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?\b|\b\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+\d{4})?|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+\d{1,2}(?:st|nd|rd|th)?)?(?:,?\s+\d{4})?\b|\bQ[1-4](?:\s+\d{4})?\b|\b(?:end of|by)\s+(?:week|month)\s+\d+\b/i;
+
+export function isMeasurable(kr: string) {
+  const m = kr.match(DATE_RE);
+  if (!m) return false;
+  const rest = kr.replace(m[0], " ");
+  return /\d/.test(rest);
+}
+
+// ---------- Situational leadership ----------
+export function dLevel(l: Lead): DLevel {
+  return D_MATRIX[l.competence][l.commitment];
+}
+export function neededStyle(l: Lead): Style {
+  return D_LEVELS[dLevel(l)].style;
+}
+export const styleLabel = (s: Style) => `${s} ${STYLES[s].name}`;
+
+// ---------- Pulse ----------
+export function pulseAverages(t: Team) {
+  const answers = hires(t)
+    .map((h) => t.pulse[h.id])
+    .filter((a): a is number[] => Array.isArray(a) && a.length === PULSE.statements.length);
+  const avgs = PULSE.statements.map((_, i) =>
+    answers.length ? answers.reduce((s, a) => s + a[i], 0) / answers.length : 0,
   );
+  let lowest = -1;
+  if (answers.length) avgs.forEach((v, i) => (lowest === -1 || v < avgs[lowest] ? (lowest = i) : null));
+  return { n: answers.length, avgs, lowest };
 }
 
-export interface OptionResult {
-  option: Option;
-  score: number; // group mean of weighted scores
-  perFounder: number[];
-  p: number;
-  strong: number;
-  weak: number;
-  ev: number; // EV = p × strong + (1 − p) × weak
+// ---------- ADKAR ----------
+export function stuckAt(ticks: boolean[]) {
+  const i = ticks.findIndex((x) => !x);
+  return i; // -1 = all done
 }
 
-export function results(d: Decision): OptionResult[] {
-  const crit = namedCriteria(d);
-  const ballots = namedFounders(d)
-    .map((f) => d.ballots[f.id])
-    .filter(Boolean);
-  return activeOptions(d)
-    .map((o) => {
-      const perFounder = ballots.map((b) => founderScore(b, o.id, crit));
-      const p = mean(ballots.map((b) => (Number(b.prob[o.id]) || 0) / 100));
-      const strong = mean(ballots.map((b) => Number(b.strong[o.id]) || 0));
-      const weak = mean(ballots.map((b) => Number(b.weak[o.id]) || 0));
-      return { option: o, score: mean(perFounder), perFounder, p, strong, weak, ev: p * strong + (1 - p) * weak };
-    })
-    .sort((a, b) => b.score - a.score);
+// ---------- Change plan ----------
+export interface Fix {
+  kotter: number;
+  text: string;
+  from: string; // step label
 }
 
-const ballotsOf = (d: Decision) => namedFounders(d).filter((f) => d.ballots[f.id]);
-const VALUES_SPREAD = 20; // weight points (out of 100)
-const INFO_SPREAD = 2; // score points (out of 4)
+export function collectFixes(t: Team): Fix[] {
+  const out: Fix[] = [];
+  for (const f of founders(t)) {
+    const l = founderLoad(t, f);
+    if (l.overloaded)
+      out.push({ kotter: FIX_KOTTER.founderOverload, from: "Structure", text: `Show the team ${f.name}'s ${l.hours} h/week: the founder is the bottleneck.` });
+    for (const x of l.handOff)
+      out.push({
+        kotter: FIX_KOTTER.handOff,
+        from: "Structure",
+        text: `${FAYOL.divisionOfWork.title}: "${x.task}" (${x.hours} h) from ${f.name} to ${x.handTo ? nameOf(t, x.handTo) : "a hire"}.`,
+      });
+  }
+  for (const x of authorityGaps(t))
+    out.push({
+      kotter: FIX_KOTTER.authority,
+      from: "Structure",
+      text: `Let ${nameOf(t, x.handTo)} decide "${x.task}" alone (now ${nameOf(t, x.decider)} decides).`,
+    });
+  for (const h of multiBoss(t))
+    out.push({
+      kotter: FIX_KOTTER.unityOfCommand,
+      from: "Structure",
+      text: `${FAYOL.unityOfCommand.title}: founders agree whether ${h.name} reports to ${h.reportsTo.map((id) => nameOf(t, id)).join(" or ")}.`,
+    });
 
-export interface ValuesGap {
-  criterion: Criterion;
-  spread: number;
-  weights: { founder: Founder; w: number }[];
-}
+  let anyRole = false;
+  for (const h of hires(t)) {
+    const r = t.roles[h.id];
+    if (!r) continue;
+    anyRole = true;
+    const bad = r.krs.filter((k) => k.trim() && !isMeasurable(k)).length;
+    if (bad) out.push({ kotter: FIX_KOTTER.notMeasurable, from: "Role cards", text: `Rewrite ${bad} Key Result${bad > 1 ? "s" : ""} for ${h.name} with a number and a date.` });
+  }
+  if (anyRole) out.push({ kotter: FIX_KOTTER.shareRoleCards, from: "Role cards", text: "Share every role card with the whole team in one place." });
 
-/** VALUES GAP: founders weigh a criterion very differently -> agree priorities first. */
-export function valuesGaps(d: Decision): ValuesGap[] {
-  const founders = ballotsOf(d);
-  if (founders.length < 2) return [];
-  return namedCriteria(d)
-    .map((c) => {
-      const weights = founders.map((f) => ({ founder: f, w: Number(d.ballots[f.id].weights[c.id]) || 0 }));
-      return { criterion: c, spread: range(weights.map((x) => x.w)), weights };
-    })
-    .filter((g) => g.spread >= VALUES_SPREAD)
-    .sort((a, b) => b.spread - a.spread);
-}
+  for (const h of hires(t)) {
+    const l = t.lead[h.id];
+    if (!l) continue;
+    const need = neededStyle(l);
+    if (need !== l.current)
+      out.push({
+        kotter: FIX_KOTTER.styleMismatch,
+        from: "Leadership",
+        text: `Switch ${h.name} from ${styleLabel(l.current)} to ${styleLabel(need)}: ${STYLES[need].week}`,
+      });
+  }
 
-export interface InformationGap {
-  option: Option;
-  criterion: Criterion;
-  spread: number;
-  scores: { founder: Founder; s: number; evidence: string }[];
-}
+  const p = pulseAverages(t);
+  if (p.lowest >= 0) {
+    const s = PULSE.statements[p.lowest];
+    out.push({ kotter: s.kotter, from: "Team pulse", text: `Pulse is lowest on "${s.text}" (${p.avgs[p.lowest].toFixed(1)}): ${s.fix}` });  out.push({ kotter: 8, from: "Team pulse", text: "Run the team pulse again in 4 weeks and compare the averages." });
+  }
 
-/** INFORMATION GAP: similar weights on a criterion, but very different scores -> check the fact. */
-export function informationGaps(d: Decision): InformationGap[] {
-  const founders = ballotsOf(d);
-  if (founders.length < 2) return [];
-  const valueCrit = new Set(valuesGaps(d).map((g) => g.criterion.id));
-  const out: InformationGap[] = [];
-  for (const o of activeOptions(d))
-    for (const c of namedCriteria(d)) {
-      if (valueCrit.has(c.id)) continue;
-      const scores = founders.map((f) => ({
-        founder: f,
-        s: d.ballots[f.id].scores[o.id]?.[c.id] || 0,
-        evidence: d.ballots[f.id].evidence[o.id] || "",
-      }));
-      const spread = range(scores.map((x) => x.s));
-      if (spread >= INFO_SPREAD) out.push({ option: o, criterion: c, spread, scores });
-    }
-  return out.sort((a, b) => b.spread - a.spread);
-}
-
-export interface ConstraintsGap {
-  budgets: { founder: Founder; budget: number }[];
-  deadlines: { founder: Founder; deadline: string }[];
-  budgetGap: boolean;
-  deadlineGap: boolean;
-  budgetRatio: number;
-  deadlineDays: number;
-}
-
-const DAY = 86_400_000;
-
-/** CONSTRAINTS GAP: budget answers differ by 1.5x or more, or deadlines by 30+ days. */
-export function constraintsGap(d: Decision): ConstraintsGap | null {
-  const founders = ballotsOf(d);
-  if (founders.length < 2) return null;
-  const budgets = founders.map((f) => ({ founder: f, budget: Number(d.ballots[f.id].budget) || 0 }));
-  const deadlines = founders.map((f) => ({ founder: f, deadline: d.ballots[f.id].deadline || "" }));
-  const b = budgets.map((x) => x.budget).filter((x) => x > 0);
-  const t = deadlines.map((x) => Date.parse(x.deadline)).filter((x) => !Number.isNaN(x));
-  const budgetRatio = b.length >= 2 ? Math.max(...b) / Math.min(...b) : 1;
-  const deadlineDays = t.length >= 2 ? Math.round(range(t) / DAY) : 0;
-  const budgetGap = budgetRatio >= 1.5;
-  const deadlineGap = deadlineDays >= 30;
-  if (!budgetGap && !deadlineGap) return null;
-  return { budgets, deadlines, budgetGap, deadlineGap, budgetRatio, deadlineDays };
-}
-
-/** PATTERNS WARNING: shortcuts each founder admitted to in the blind round. */
-export function shortcutsUsed(d: Decision): { founder: Founder; shortcuts: (keyof Shortcuts)[] }[] {
-  return ballotsOf(d)
-    .map((f) => {
-      const s: Partial<Shortcuts> = d.ballots[f.id].shortcuts ?? {};
-      return { founder: f, shortcuts: (Object.keys(s) as (keyof Shortcuts)[]).filter((k) => s[k]) };
-    })
-    .filter((x) => x.shortcuts.length > 0);
-}
-
-/** Groupthink signal: every founder gives every option almost the same weighted score. */
-export function looksLikeGroupthink(d: Decision): boolean {
-  const r = results(d);
-  if (!r.length || r[0].perFounder.length < 2) return false;
-  return r.every((x) => range(x.perFounder) <= 0.25);
-}
-
-export function missingEvidence(d: Decision): { founder: Founder; option: Option }[] {
-  const out: { founder: Founder; option: Option }[] = [];
-  for (const f of namedFounders(d)) {
-    const b = d.ballots[f.id];
-    if (!b) continue;
-    for (const o of activeOptions(d)) if (!b.evidence[o.id]?.trim()) out.push({ founder: f, option: o });
+  for (const h of hires(t)) {
+    const i = stuckAt(adkarOf(t, h.id));
+    if (i >= 0 && t.adkar[h.id])
+      out.push({ kotter: ADKAR_KOTTER[i], from: "ADKAR", text: `${h.name} is stuck at ${ADKAR[i].name}: ${ADKAR[i].fix}` });
   }
   return out;
 }
 
-export function addDays(iso: string, days: number): string {
-  const base = iso ? new Date(iso) : new Date();
-  base.setDate(base.getDate() + days);
-  return base.toISOString().slice(0, 10);
+export function planByPhase(t: Team) {
+  const fixes = collectFixes(t);
+  return LEWIN.map((ph) => ({
+    ...ph,
+    steps: ph.kotter.map((k) => ({ n: k, name: KOTTER[k], fixes: fixes.filter((f) => f.kotter === k) })),
+  }));
 }
 
-export const today = () => new Date().toISOString().slice(0, 10);
+export function planText(t: Team) {
+  const lines = [`${t.company || "Our team"}: change plan (Outgrow)`, ""];
+  for (const ph of planByPhase(t)) {
+    lines.push(`== ${ph.name.toUpperCase()} == ${ph.explain}`);
+    for (const s of ph.steps) {
+      lines.push(`Kotter ${s.n}. ${s.name}`);
+      if (!s.fixes.length) lines.push("  (nothing flagged)");
+      for (const f of s.fixes) lines.push(`  - ${f.text}`);
+    }
+    lines.push("");
+  }
+  return lines.join("\n").trim();
+}
+
+export function roleText(t: Team, h: Person) {
+  const r = roleOf(t, h.id);
+  return [
+    `${h.name}, ${h.title}`,
+    `Reports to: ${h.reportsTo.map((id) => nameOf(t, id)).join(", ") || "—"}`,
+    `${OKR.owns}: ${r.owns}`,
+    `${OKR.decides}: ${r.decides}`,
+    `${OKR.objective}: ${r.objective}`,
+    ...r.krs.filter((k) => k.trim()).map((k, i) => `KR${i + 1}: ${k}`),
+    `${OKR.rhythm}: ${r.rhythm}`,
+  ].join("\n");
+}

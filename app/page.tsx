@@ -1,5 +1,5 @@
-import { FairCall } from "@/components/FairCall";
+import Outgrow from "@/components/Outgrow";
 
 export default function Page() {
-  return <FairCall />;
+  return <Outgrow />;
 }

@@ -1,90 +1,51 @@
-export type Condition = "certainty" | "risk" | "uncertainty";
-export type DecisionType = "programmed" | "nonprogrammed";
+import type { Commitment, Competence, Style } from "./theory";
 
-export interface Founder {
+export interface Person {
   id: string;
   name: string;
+  title: string;
+  start: string; // yyyy-mm-dd
+  founder: boolean;
+  reportsTo: string[]; // person ids
+  hours?: number; // founders: hours worked per week
 }
 
-export interface Criterion {
+export interface FounderTask {
   id: string;
-  name: string;
+  founderId: string;
+  task: string;
+  hours: number;
+  hireCould: boolean;
+  handTo: string; // suggested hire id ("" = none)
+  decider: string; // who may decide alone (person id)
 }
 
-export interface Option {
-  id: string;
-  name: string;
-  feasible: boolean;
-  affordable: boolean;
-  satisfactory: boolean;
+export interface RoleCard {
+  owns: string;
+  decides: string;
+  objective: string;
+  krs: string[];
+  rhythm: string;
 }
 
-/** One founder's private answers in the blind round. */
-export interface Ballot {
-  weights: Record<string, number>; // criterionId -> % (sum 100)
-  scores: Record<string, Record<string, number>>; // optionId -> criterionId -> 1..5
-  evidence: Record<string, string>; // optionId -> one line
-  prob: Record<string, number>; // optionId -> % chance of strong outcome
-  strong: Record<string, number>; // optionId -> € if strong
-  weak: Record<string, number>; // optionId -> € if weak
-  budget: number; // "What limits us?" — budget € this founder thinks we have
-  deadline: string; // ISO date this founder thinks we must deliver by
-  shortcuts: Shortcuts; // "Which shortcut might you be using?"
+export interface Lead {
+  competence: Competence;
+  commitment: Commitment;
+  current: Style;
 }
 
-export interface Shortcuts {
-  familiar: boolean;
-  anchor: boolean;
-  majority: boolean;
-  gut: boolean;
+export interface Team {
+  company: string;
+  people: Person[];
+  tasks: FounderTask[];
+  roles: Record<string, RoleCard>;
+  lead: Record<string, Lead>;
+  pulse: Record<string, number[]>; // hire id → 5 answers
+  adkar: Record<string, boolean[]>; // hire id → 5 ticks
 }
 
-export interface FactCheck {
-  text: string;
-  owner: string;
-  date: string;
-}
-
-export interface Decision {
-  step: number; // 0 Sort, 1 Frame, 2 Lenses, 3 Blind, 4 Reveal, 5 Record
-  sort: {
-    reversible: boolean | null;
-    recurring: boolean | null;
-    costHigh: boolean | null;
-    manyPeople: boolean | null;
-    type: DecisionType | null;
-    owner: string;
-    topic: string; // programmed rule: "Decisions about <topic>"
-    limit: string; // programmed rule: limit in €
-    condition: Condition | null;
-  };
-  name: string;
-  founders: Founder[];
-  criteria: Criterion[];
-  options: Option[];
-  lenses: {
-    facts: string;
-    unknowns: string;
-    deadline: string;
-    budget: string;
-    people: string;
-    patterns: Shortcuts;
-    leadingOption: string;
-    gainText: string;
-    lossText: string;
-    stillWins: boolean | null;
-  };
-  ballots: Record<string, Ballot>; // founderId -> ballot
-  revealed: boolean;
-  framingStillWins: boolean | null; // framing check in the diagnosis
-  devil: string | null; // founderId
-  record: {
-    chosen: string;
-    why: string;
-    facts: FactCheck[];
-    stopIf: string;
-    stopBy: string;
-    review: string;
-    secondChance: boolean | null;
-  };
+export interface StepProps {
+  t: Team;
+  set: (fn: (t: Team) => Team) => void;
+  go: (step: number) => void;
 }

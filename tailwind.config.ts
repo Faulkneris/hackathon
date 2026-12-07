@@ -5,7 +5,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: { 50: "#eef4ff", 100: "#dbe7ff", 500: "#3b5bdb", 600: "#2f4ac0", 700: "#263c9c" },
+        brand: { 50: "#f5f3ff", 100: "#ede9fe", 500: "#8b5cf6", 600: "#7c3aed", 700: "#6d28d9" },
       },
     },
   },
