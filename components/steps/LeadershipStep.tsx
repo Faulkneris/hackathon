@@ -5,12 +5,19 @@ import { dLevel, hires, leadOf, neededStyle, styleLabel } from "@/lib/calc";
 import { COMMITMENT, COMPETENCE, D_LEVELS, STYLES } from "@/lib/theory";
 import type { Style } from "@/lib/theory";
 import type { Lead, StepProps } from "@/lib/types";
-import { Avatar, Card, CardHead, Label, Person, Pill, Segmented, Select, Split, Td, Th, rowCls } from "../ui";
+import { Avatar, Card, CardHead, Label, Button, Person, Pill, Segmented, Select, Split, Td, Th, focusDetail, rowCls } from "../ui";
 
 export function LeadershipStep({ t, set }: StepProps) {
   const hs = hires(t);
-  const [sel, setSel] = useState(hs.find((h) => neededStyle(leadOf(t, h.id)) !== leadOf(t, h.id).current)?.id ?? hs[0]?.id ?? "");
+  const [sel, setSelRaw] = useState(hs.find((h) => neededStyle(leadOf(t, h.id)) !== leadOf(t, h.id).current)?.id ?? hs[0]?.id ?? "");
+  const setSel = (id: string) => {
+    setSelRaw(id);
+    focusDetail();
+  };
   const h = hs.find((x) => x.id === sel) ?? hs[0];
+  const wrong = hs.filter((x) => neededStyle(leadOf(t, x.id)) !== leadOf(t, x.id).current);
+  const applyAll = () =>
+    set((x) => ({ ...x, lead: Object.fromEntries(Object.entries(x.lead).map(([id, l]) => [id, { ...l, current: neededStyle(l) }])) }));
   const upd = (id: string, patch: Partial<Lead>) => set((x) => ({ ...x, lead: { ...x.lead, [id]: { ...leadOf(x, id), ...patch } } }));
   const styleOpts = (Object.keys(STYLES) as Style[]).map((s) => ({ value: s, label: styleLabel(s) }));
   if (!h) return <Card>Add hires in step 1 first.</Card>;
@@ -66,7 +73,17 @@ export function LeadershipStep({ t, set }: StepProps) {
 
           <Card className="!px-0 !pb-1">
             <div className="px-4 sm:px-5">
-              <CardHead title="Everyone" meta={`${hs.filter((x) => neededStyle(leadOf(t, x.id)) !== leadOf(t, x.id).current).length} led the wrong way`} />
+              <CardHead
+                title="Everyone"
+                meta={`${wrong.length} led the wrong way`}
+                right={
+                  wrong.length > 0 && (
+                    <Button className="!h-8 !px-3" onClick={applyAll}>
+                      Use recommended style for all {wrong.length}
+                    </Button>
+                  )
+                }
+              />
             </div>
             <div className="overflow-x-auto px-1 sm:px-2">
               <table className="w-full min-w-[560px]">

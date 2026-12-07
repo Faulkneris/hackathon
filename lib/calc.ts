@@ -15,12 +15,16 @@ export const leadOf = (t: Team, id: string) => t.lead[id] || defaultLead();
 export const adkarOf = (t: Team, id: string) => t.adkar[id] || [false, false, false, false, false];
 
 // ---------- Fayol ----------
+export const isHandedOff = (x: { hireCould: boolean; handTo: string; decider: string }) => x.hireCould && !!x.handTo && x.decider === x.handTo;
+
 export function founderLoad(t: Team, f: Person) {
   const tasks = t.tasks.filter((x) => x.founderId === f.id);
   const taskHours = tasks.reduce((s, x) => s + (x.hours || 0), 0);
-  const hours = f.hours ?? taskHours;
-  const handOff = tasks.filter((x) => x.hireCould);
-  return { tasks, taskHours, hours, handOff, overloaded: hours > FAYOL.founderHoursLimit, flagged: hours > FAYOL.founderHoursLimit || handOff.length > 0 };
+  const handed = tasks.filter(isHandedOff);
+  const handedHours = handed.reduce((s, x) => s + (x.hours || 0), 0);
+  const hours = Math.max(0, (f.hours ?? taskHours) - handedHours);
+  const handOff = tasks.filter((x) => x.hireCould && !isHandedOff(x));
+  return { tasks, taskHours, hours, handed, handedHours, handOff, overloaded: hours > FAYOL.founderHoursLimit, flagged: hours > FAYOL.founderHoursLimit || handOff.length > 0 };
 }
 
 export function authorityGaps(t: Team) {
@@ -99,15 +103,9 @@ export function collectFixes(t: Team): Fix[] {
       out.push({
         kotter: FIX_KOTTER.handOff,
         from: "Structure",
-        text: `${FAYOL.divisionOfWork.title}: "${x.task}" (${x.hours} h) from ${f.name} to ${x.handTo ? nameOf(t, x.handTo) : "a hire"}.`,
+        text: `${FAYOL.divisionOfWork.title}: "${x.task}" (${x.hours} h) from ${f.name} to ${x.handTo ? nameOf(t, x.handTo) : "a hire"}, and let them decide it.`,
       });
   }
-  for (const x of authorityGaps(t))
-    out.push({
-      kotter: FIX_KOTTER.authority,
-      from: "Structure",
-      text: `Let ${nameOf(t, x.handTo)} decide "${x.task}" alone (now ${nameOf(t, x.decider)} decides).`,
-    });
   for (const h of multiBoss(t))
     out.push({
       kotter: FIX_KOTTER.unityOfCommand,

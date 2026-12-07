@@ -16,7 +16,7 @@ import { PulseStep } from "./steps/PulseStep";
 import { ChangeStep } from "./steps/ChangeStep";
 import { Button } from "./ui";
 
-const KEY = "outgrow-v3";
+const KEY = "outgrow-v4";
 
 export const VIEWS = [
   { name: "Overview", term: "Growth simulator", icon: LayoutGrid, ask: "What breaks as we grow?" },
@@ -35,6 +35,71 @@ const MODELS = [
   { name: "Hawthorne → safety", view: 5, dot: "bg-[#F472B6]" },
   { name: "Lewin · Kotter · ADKAR", view: 6, dot: "bg-[#A78BFA]" },
 ];
+
+const GUIDE: Record<number, { why: string; how: string[]; done: string }> = {
+  1: {
+    why: "Fayol's unity of command: each person needs exactly one manager, or they get mixed priorities.",
+    how: ["Check the org chart: red names have two bosses", "Click a person in the table", "Keep one manager on the right"],
+    done: "Everyone has one boss.",
+  },
+  2: {
+    why: "Fayol: founders who keep every task become the bottleneck. Hand work off, and give the person doing it the right to decide.",
+    how: ["Look at founder hours (limit 50 h)", "Click a red or amber task", "Hand it to a hire and let them decide"],
+    done: "Work is divided and decisions sit with the people doing the work.",
+  },
+  3: {
+    why: "OKRs: one Objective (where we want to be) and Key Results with a number and a date, so everyone knows what “good” means.",
+    how: ["Click a role card with an amber badge", "Rewrite the Key Result with a number and a date", "Copy the card and share it with the person"],
+    done: "Every Key Result is measurable.",
+  },
+  4: {
+    why: "Situational leadership: a beginner needs directing, an expert needs delegating. The wrong style demotivates people.",
+    how: ["Find the red names in the grid", "Rate their competence and commitment", "Switch to the style Outgrow recommends"],
+    done: "Every person is led the way they need.",
+  },
+  5: {
+    why: "Hawthorne studies → psychological safety: people perform better when they feel noticed and safe to speak up.",
+    how: ["Pass the phone: each hire answers privately", "Founders only see the averages", "Do this week's fix for the lowest score"],
+    done: "No score below 3. Run the pulse again in 4 weeks.",
+  },
+  6: {
+    why: "Lewin: unfreeze → change → refreeze. Kotter's 8 steps put every fix in order; ADKAR shows who is not on board yet.",
+    how: ["Read the plan: it collects every fix from steps 2–5", "Tap what each person already has (ADKAR)", "Copy the plan into your team chat"],
+    done: "Everyone is on board.",
+  },
+};
+
+function StepGuide({ view, open, count, onNext }: { view: number; open: number; count: number; onNext: () => void }) {
+  const g = GUIDE[view];
+  if (!g) return null;
+  return (
+    <div className="mb-4 grid gap-3 rounded-[18px] border border-line bg-surface p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+      <div className="min-w-0">
+        <p className="text-[13px] leading-snug text-muted">
+          <span className="font-semibold text-fg">Why: </span>
+          {g.why}
+        </p>
+        <ol className="mt-2.5 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:gap-x-5">
+          {g.how.map((h, i) => (
+            <li key={h} className="flex items-center gap-2 text-[13px]">
+              <span className="num flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accentsoft text-[11px] font-semibold text-accentfg">{i + 1}</span>
+              {h}
+            </li>
+          ))}
+        </ol>
+      </div>
+      {count > 0 ? (
+        <div className="flex items-center gap-2 rounded-[12px] bg-badsoft px-3 py-2 text-[13px] font-medium text-bad">
+          <span className="num text-[18px] font-semibold">{count}</span> to fix here
+        </div>
+      ) : (
+        <button type="button" onClick={onNext} className="flex items-center gap-2 rounded-[12px] bg-goodsoft px-3 py-2 text-left text-[13px] font-medium text-good">
+          ✓ {g.done} {open < 6 && <span className="underline underline-offset-2">Next step →</span>}
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function Logo({ size = 24 }: { size?: number }) {
   return (
@@ -261,6 +326,7 @@ export default function Outgrow() {
                 </div>
               </header>
             )}
+            {view > 0 && <StepGuide view={view} open={view} count={countFor(view)} onNext={() => goView(view + 1)} />}
             <div key={view} className="rise space-y-4">
               {view === 0 && <Overview t={team} go={goView} signals={signals} />}
               {view === 1 && <TeamStep {...props} />}

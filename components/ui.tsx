@@ -293,6 +293,9 @@ export function Split({ main, side, focus }: { main: ReactNode; side: ReactNode;
   );
 }
 
+// Kept as a no-op: Split scrolls to the editor itself when `focus` changes.
+export function focusDetail() {}
+
 /* ---------- Misc ---------- */
 
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {

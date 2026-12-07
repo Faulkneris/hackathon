@@ -1,4 +1,4 @@
-import { adkarOf, authorityGaps, founderLoad, founders, hires, isMeasurable, leadOf, multiBoss, neededStyle, pulseAverages, stuckAt } from "./calc";
+import { adkarOf, founderLoad, founders, hires, isMeasurable, leadOf, multiBoss, neededStyle, pulseAverages, stuckAt } from "./calc";
 import { PULSE } from "./theory";
 import type { Team } from "./types";
 
@@ -20,7 +20,7 @@ export function health(t: Team): Signal[] {
     { name: "", hours: 0 },
   );
   const overloaded = fs.filter((f) => founderLoad(t, f).overloaded).length;
-  const gaps = authorityGaps(t).length;
+  const gaps = fs.reduce((a, f) => a + founderLoad(t, f).handOff.length, 0);
   const bosses = multiBoss(t).length;
 
   let krs = 0;
@@ -54,7 +54,7 @@ export function health(t: Team): Signal[] {
       count: overloaded + gaps,
       value: busiest.hours ? `${busiest.hours} h` : "—",
       label: "Busiest founder",
-      detail: busiest.name ? `${busiest.name} · ${gaps} decision${gaps === 1 ? "" : "s"} stuck upstairs` : "Add founders",
+      detail: busiest.name ? `${busiest.name} · ${gaps} task${gaps === 1 ? "" : "s"} to hand off` : "Add founders",
     },
     {
       view: 3,

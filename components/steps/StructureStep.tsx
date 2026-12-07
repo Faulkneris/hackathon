@@ -2,30 +2,29 @@
 
 import { useState } from "react";
 import { ArrowRight, Plus, Trash2 } from "lucide-react";
-import { authorityGaps, founderLoad, founders, hires, multiBoss, nameOf, uid } from "@/lib/calc";
+import { founderLoad, founders, hires, isHandedOff, multiBoss, nameOf, uid } from "@/lib/calc";
 import { FAYOL } from "@/lib/theory";
 import type { FounderTask, StepProps } from "@/lib/types";
-import { Avatar, Bar, Button, Card, CardHead, Person, Pill, Select, Split, Td, Text, Th, rowCls } from "../ui";
+import { Avatar, Bar, Button, Card, CardHead, Person, Pill, Select, Split, Td, Text, Th, focusDetail, rowCls } from "../ui";
 
 export function StructureStep({ t, set }: StepProps) {
-  const [sel, setSel] = useState(t.tasks.find((k) => k.hireCould && k.decider !== k.handTo)?.id ?? t.tasks[0]?.id ?? "");
+  const [sel, setSelRaw] = useState(t.tasks.find((k) => k.hireCould && !isHandedOff(k))?.id ?? t.tasks[0]?.id ?? "");
+  const setSel = (id: string) => {
+    setSelRaw(id);
+    focusDetail();
+  };
   const k = t.tasks.find((x) => x.id === sel);
   const upd = (id: string, patch: Partial<FounderTask>) => set((x) => ({ ...x, tasks: x.tasks.map((y) => (y.id === id ? { ...y, ...patch } : y)) }));
   const hireOpts = [{ value: "", label: "— pick a hire —" }, ...hires(t).map((h) => ({ value: h.id, label: `${h.name} · ${h.title}` }))];
   const allOpts = t.people.map((p) => ({ value: p.id, label: p.name || "(no name)" }));
-  const gaps = authorityGaps(t);
   const bosses = multiBoss(t);
   const overloaded = founders(t).filter((f) => founderLoad(t, f).overloaded);
-  const handOff = t.tasks.filter((x) => x.hireCould);
+  const handOff = t.tasks.filter((x) => x.hireCould && !isHandedOff(x));
+  const ready = handOff.filter((x) => x.handTo);
+  const handAll = () => set((x) => ({ ...x, tasks: x.tasks.map((y) => (y.hireCould && y.handTo ? { ...y, decider: y.handTo } : y)) }));
 
   const status = (x: FounderTask) =>
-    x.hireCould && x.handTo && x.decider !== x.handTo ? (
-      <Pill tone="bad">Can&apos;t decide</Pill>
-    ) : x.hireCould ? (
-      <Pill tone="warn">Hand off</Pill>
-    ) : (
-      <Pill>Founder only</Pill>
-    );
+    isHandedOff(x) ? <Pill tone="good">Handed off</Pill> : x.hireCould ? <Pill tone="warn">Hand off</Pill> : <Pill>Founder only</Pill>;
 
   const addTask = (fid: string) => {
     const id = uid();
@@ -46,20 +45,15 @@ export function StructureStep({ t, set }: StepProps) {
                 return (
                   <li key={f.id} className="flex items-center gap-3">
                     <div className="w-[150px] shrink-0">
-                      <Person name={f.name} sub={`${l.handOff.length} tasks a hire could do`} size={30} />
+                      <Person name={f.name} sub={l.handedHours ? `${l.handedHours} h handed off` : `${l.handOff.length} tasks to hand off`} size={30} />
                     </div>
                     <div className="flex-1">
                       <Bar value={l.hours} max={75} tone={l.overloaded ? "bad" : l.hours > 45 ? "warn" : "accent"} mark={FAYOL.founderHoursLimit} />
                     </div>
-                    <input
-                      aria-label={`${f.name} hours per week`}
-                      type="number"
-                      value={f.hours ?? ""}
-                      onChange={(e) =>
-                        set((x) => ({ ...x, people: x.people.map((p) => (p.id === f.id ? { ...p, hours: e.target.value === "" ? undefined : Number(e.target.value) } : p)) }))
-                      }
-                      className={`num h-8 w-16 rounded-[9px] border border-line bg-surface2 px-2 text-right text-[14px] font-semibold outline-none focus:border-accent ${l.overloaded ? "text-bad" : ""}`}
-                    />
+                    <span className="w-[74px] text-right leading-tight">
+                      <span className={`num block text-[16px] font-semibold ${l.overloaded ? "text-bad" : ""}`}>{l.hours} h</span>
+                      {l.handedHours > 0 && <span className="num block text-[11px] text-faint line-through">{f.hours} h</span>}
+                    </span>
                   </li>
                 );
               })}
@@ -70,13 +64,20 @@ export function StructureStep({ t, set }: StepProps) {
             <div className="px-4 sm:px-5">
               <CardHead
                 title="What founders still do"
-                meta={`${t.tasks.length} tasks · ${handOff.reduce((a, x) => a + x.hours, 0)} h a hire could do`}
+                meta={`${t.tasks.length} tasks · ${handOff.reduce((a, x) => a + x.hours, 0)} h still to hand off`}
                 right={
-                  founders(t)[0] && (
-                    <Button variant="ghost" className="!h-8 !px-2.5" onClick={() => addTask(founders(t)[0].id)}>
-                      <Plus size={14} /> Task
-                    </Button>
-                  )
+                  <div className="flex gap-1.5">
+                    {ready.length > 0 && (
+                      <Button className="!h-8 !px-3" onClick={handAll}>
+                        Hand off all {ready.length}
+                      </Button>
+                    )}
+                    {founders(t)[0] && (
+                      <Button variant="ghost" className="!h-8 !px-2.5" onClick={() => addTask(founders(t)[0].id)}>
+                        <Plus size={14} /> Task
+                      </Button>
+                    )}
+                  </div>
                 }
               />
             </div>
@@ -102,7 +103,7 @@ export function StructureStep({ t, set }: StepProps) {
                       <Td className="num text-right text-muted">{x.hours}</Td>
                       <Td>{x.hireCould && x.handTo ? <Person name={nameOf(t, x.handTo)} size={22} /> : <span className="text-faint">—</span>}</Td>
                       <Td>
-                        <Avatar name={nameOf(t, x.decider)} size={22} ring={x.hireCould && x.handTo && x.decider !== x.handTo ? "bad" : undefined} />
+                        <Avatar name={nameOf(t, x.decider)} size={22} />
                       </Td>
                       <Td className="text-right">{status(x)}</Td>
                     </tr>
@@ -124,7 +125,7 @@ export function StructureStep({ t, set }: StepProps) {
                   ok: !overloaded.length && !handOff.length,
                   text: overloaded.length ? `${overloaded.map((f) => f.name).join(", ")} over 50 h; ${handOff.length} tasks to hand off` : `${handOff.length} tasks to hand off`,
                 },
-                { name: FAYOL.authority.principle, ok: !gaps.length, text: gaps.length ? `${gaps.length} handed-off tasks still decided by a founder` : "Whoever does it may decide" },
+                { name: FAYOL.authority.principle, ok: !handOff.length, text: handOff.length ? `${handOff.length} tasks: the founder still decides` : "Whoever does the task decides it" },
                 { name: FAYOL.unityOfCommand.principle, ok: !bosses.length, text: bosses.length ? `${bosses.map((b) => b.name).join(", ")} has two bosses` : "Everyone has one boss" },
               ].map((r) => (
                 <li key={r.name} className="flex items-start gap-3">
@@ -163,12 +164,19 @@ export function StructureStep({ t, set }: StepProps) {
                 </label>
                 {k.hireCould && <Select label="Hand to" value={k.handTo} options={hireOpts} onChange={(v) => upd(k.id, { handTo: v })} />}
                 <Select label="Who decides alone?" value={k.decider} options={allOpts} onChange={(v) => upd(k.id, { decider: v })} />
-                {k.hireCould && k.handTo && k.decider !== k.handTo && (
-                  <div className="rounded-[12px] bg-badsoft px-3 py-2.5 text-[13px] leading-snug text-bad">
-                    <b>{FAYOL.authority.title}:</b> {nameOf(t, k.handTo)} does it, {nameOf(t, k.decider)} decides.
-                    <button type="button" onClick={() => upd(k.id, { decider: k.handTo })} className="mt-2 flex items-center gap-1 font-semibold underline underline-offset-2">
-                      Let {nameOf(t, k.handTo)} decide <ArrowRight size={13} />
-                    </button>
+                {k.hireCould && !isHandedOff(k) && (
+                  <div className="rounded-[12px] bg-warnsoft px-3 py-2.5 text-[13px] leading-snug text-warn">
+                    <b>{FAYOL.authority.principle}:</b> {k.handTo ? `${nameOf(t, k.handTo)} should do it and decide it.` : "pick a hire first."}
+                    {k.handTo && (
+                      <Button className="mt-2.5 w-full" onClick={() => upd(k.id, { decider: k.handTo })}>
+                        Hand off to {nameOf(t, k.handTo)} · saves {k.hours} h <ArrowRight size={14} />
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {isHandedOff(k) && (
+                  <div className="rounded-[12px] bg-goodsoft px-3 py-2.5 text-[13px] leading-snug text-good">
+                    Handed off: {nameOf(t, k.handTo)} does it and decides it. {nameOf(t, k.founderId)} gets {k.hours} h back.
                   </div>
                 )}
               </div>

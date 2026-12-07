@@ -4,11 +4,15 @@ import { useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { founders, hires, nameOf, uid } from "@/lib/calc";
 import type { Person as P, StepProps } from "@/lib/types";
-import { Avatar, AvatarStack, Button, Card, CardHead, Label, Person, Pill, Split, Td, Text, Th, rowCls } from "../ui";
+import { Avatar, AvatarStack, Button, Card, CardHead, Label, Person, Pill, Split, Td, Text, Th, focusDetail, rowCls } from "../ui";
 
 export function TeamStep({ t, set }: StepProps) {
   const firstIssue = hires(t).find((h) => h.reportsTo.length > 1)?.id ?? t.people[0]?.id ?? "";
-  const [sel, setSel] = useState(firstIssue);
+  const [sel, setSelRaw] = useState(firstIssue);
+  const setSel = (id: string) => {
+    setSelRaw(id);
+    focusDetail();
+  };
   const p = t.people.find((x) => x.id === sel) ?? t.people[0];
 
   const update = (id: string, patch: Partial<P>) => set((x) => ({ ...x, people: x.people.map((q) => (q.id === id ? { ...q, ...patch } : q)) }));
@@ -170,9 +174,6 @@ export function TeamStep({ t, set }: StepProps) {
       }
       side={
         <>
-          <Card>
-            <Text label="Start-up name" value={t.company} onChange={(v) => set((x) => ({ ...x, company: v }))} placeholder="e.g. Loopa" />
-          </Card>
           {p && (
             <Card>
               <div className="mb-4 flex items-start justify-between">
@@ -187,6 +188,14 @@ export function TeamStep({ t, set }: StepProps) {
                   <Text label="Start date" type="date" value={p.start} onChange={(v) => update(p.id, { start: v })} />
                 </div>
                 <Text label="Job title" value={p.title} onChange={(v) => update(p.id, { title: v })} placeholder="e.g. Designer" />
+                {p.founder && (
+                  <Text
+                    label="Hours worked per week (before hand-offs)"
+                    type="number"
+                    value={p.hours ?? ""}
+                    onChange={(v) => update(p.id, { hours: v === "" ? undefined : Number(v) })}
+                  />
+                )}
                 {!p.founder && (
                   <div>
                     <Label>Reports to</Label>
@@ -211,15 +220,25 @@ export function TeamStep({ t, set }: StepProps) {
                         })}
                     </div>
                     {p.reportsTo.length > 1 && (
-                      <p className="mt-3 rounded-[12px] bg-badsoft px-3 py-2.5 text-[13px] leading-snug text-bad">
-                        <b>Fayol · unity of command:</b> one manager per person. Pick one.
-                      </p>
+                      <div className="mt-3 rounded-[12px] bg-badsoft px-3 py-2.5 text-[13px] leading-snug text-bad">
+                        <b>Fayol · unity of command:</b> one manager per person. Keep one:
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {p.reportsTo.map((id) => (
+                            <Button key={id} className="!h-8 !px-3" onClick={() => update(p.id, { reportsTo: [id] })}>
+                              Keep {nameOf(t, id)}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
                     )}
                   </div>
                 )}
               </div>
             </Card>
           )}
+          <Card>
+            <Text label="Start-up name" value={t.company} onChange={(v) => set((x) => ({ ...x, company: v }))} placeholder="e.g. Loopa" />
+          </Card>
         </>
       }
     />

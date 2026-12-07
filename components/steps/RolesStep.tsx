@@ -5,7 +5,7 @@ import { Plus, X } from "lucide-react";
 import { hires, isMeasurable, nameOf, roleOf, roleText } from "@/lib/calc";
 import { OKR } from "@/lib/theory";
 import type { RoleCard, StepProps } from "@/lib/types";
-import { AvatarStack, Card, CardHead, CopyButton, Label, Person, Pill, Select, Split, Text, inputCls } from "../ui";
+import { AvatarStack, Card, CardHead, CopyButton, Label, Person, Pill, Select, Split, Text, focusDetail, inputCls } from "../ui";
 
 export function RolesStep({ t, set }: StepProps) {
   const hs = hires(t);
@@ -30,7 +30,10 @@ export function RolesStep({ t, set }: StepProps) {
               <button
                 key={x.id}
                 type="button"
-                onClick={() => setSel(x.id)}
+                onClick={() => {
+                  setSel(x.id);
+                  focusDetail();
+                }}
                 className={`rounded-[18px] border bg-surface p-4 text-left transition ${x.id === h.id ? "border-accent ring-4 ring-accent/10" : "border-line hover:border-faint"}`}
               >
                 <div className="flex items-start justify-between gap-2">

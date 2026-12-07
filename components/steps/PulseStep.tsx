@@ -5,7 +5,7 @@ import { Lock } from "lucide-react";
 import { hires, nameOf, pulseAverages } from "@/lib/calc";
 import { PULSE } from "@/lib/theory";
 import type { StepProps } from "@/lib/types";
-import { Button, Card, CardHead, Person, Pill, Split } from "../ui";
+import { Button, Card, CardHead, Person, Pill, Split, focusDetail } from "../ui";
 
 export function PulseStep({ t, set }: StepProps) {
   const [who, setWho] = useState<string | null>(null);
@@ -14,6 +14,7 @@ export function PulseStep({ t, set }: StepProps) {
   const start = (id: string) => {
     setDraft(PULSE.statements.map(() => 0));
     setWho(id);
+    focusDetail();
   };
 
   return (

@@ -14,6 +14,7 @@ export function Overview({ t, go }: { t: Team; go: (v: number) => void; signals:
   // Follow the real team size when it changes (saved data loading, "Load example", adding people).
   useEffect(() => setN(today), [today]);
   const [mode, setMode] = useState<Mode>("asis");
+  const [touched, setTouched] = useState(false);
   const s = snapshot(n, mode);
   const asis = snapshot(n, "asis");
   const bps = breakPoints();
@@ -178,13 +179,26 @@ export function Overview({ t, go }: { t: Team; go: (v: number) => void; signals:
             <HoursChart n={n} mode={mode} />
           </div>
           <div className="pl-[calc(0.5rem+1.5%)] pr-[calc(0.5rem+5.4%)] sm:pl-[calc(0.75rem+1.5%)] sm:pr-[calc(0.75rem+5.4%)]">
+            <div className="relative h-0">
+              {!touched && (
+                <span
+                  className="pointer-events-none absolute -top-9 -translate-x-1/2 animate-bounce whitespace-nowrap rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-white shadow-card"
+                  style={{ left: `${((n - SIM.min) / (SIM.max - SIM.min)) * 100}%` }}
+                >
+                  ← drag to grow →
+                </span>
+              )}
+            </div>
             <input
               aria-label="Team size"
               type="range"
               min={SIM.min}
               max={SIM.max}
               value={n}
-              onChange={(e) => setN(Number(e.target.value))}
+              onChange={(e) => {
+                setN(Number(e.target.value));
+                setTouched(true);
+              }}
               className="sim w-full"
               style={{ ["--p" as string]: `${((n - SIM.min) / (SIM.max - SIM.min)) * 100}%` }}
             />
