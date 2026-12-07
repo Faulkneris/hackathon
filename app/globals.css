@@ -2,15 +2,63 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Cortex (design-engine) neutral kit: greys carry the UI, colour only means something */
+  --bg: 244 244 244;
+  --surface: 255 255 255;
+  --surface2: 246 246 246;
+  --line: 234 234 234;
+  --fg: 22 22 22;
+  --muted: 98 98 98;
+  --faint: 134 134 134;
+  --accent: 37 110 235;
+  --accentsoft: 236 242 255;
+  --accentfg: 29 92 210;
+  --bad: 192 58 43;
+  --badsoft: 250 235 233;
+  --warn: 168 106 18;
+  --warnsoft: 248 240 228;
+  --good: 31 138 91;
+  --goodsoft: 232 244 238;
+  --key: 22 22 22;
+  --keyfg: 255 255 255;
+  --shadow: 0 0 0;
+  --stage: #f4f4f4;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: 5 5 5;
+  --surface: 13 13 13;
+  --surface2: 20 20 20;
+  --line: 32 32 32;
+  --fg: 237 237 237;
+  --muted: 163 163 163;
+  --faint: 112 112 112;
+  --accent: 92 140 255;
+  --accentsoft: 18 26 46;
+  --accentfg: 128 166 255;
+  --bad: 240 112 98;
+  --badsoft: 44 20 17;
+  --warn: 224 162 58;
+  --warnsoft: 40 30 13;
+  --good: 76 195 138;
+  --goodsoft: 15 38 27;
+  --key: 232 232 232;
+  --keyfg: 17 17 17;
+  --shadow: 0 0 0;
+  --stage: radial-gradient(900px 480px at 80% -10%, rgba(92, 140, 255, 0.07), transparent 60%), #050505;
+  color-scheme: dark;
+}
+
 html {
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  font-feature-settings: "ss01", "cv11";
-  background:
-    radial-gradient(1200px 500px at 70% -10%, rgba(31, 164, 99, 0.07), transparent 60%),
-    #f7f7f9;
+  background: var(--stage);
+  background-attachment: fixed;
+  min-height: 100vh;
 }
 
 .num {
@@ -22,7 +70,7 @@ input[type="range"].sim {
   appearance: none;
   height: 6px;
   border-radius: 999px;
-  background: linear-gradient(to right, #0b0c0e var(--p), #e4e5ea var(--p));
+  background: linear-gradient(to right, rgb(var(--accent)) var(--p), rgb(var(--line)) var(--p));
   outline: none;
 }
 input[type="range"].sim::-webkit-slider-thumb {
@@ -31,7 +79,7 @@ input[type="range"].sim::-webkit-slider-thumb {
   height: 22px;
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 0 0 1px rgba(16, 18, 24, 0.16), 0 2px 6px rgba(16, 18, 24, 0.18);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.25);
   cursor: grab;
 }
 input[type="range"].sim::-moz-range-thumb {
@@ -39,13 +87,13 @@ input[type="range"].sim::-moz-range-thumb {
   height: 22px;
   border-radius: 999px;
   background: #fff;
-  border: 1px solid rgba(16, 18, 24, 0.16);
-  box-shadow: 0 2px 6px rgba(16, 18, 24, 0.18);
+  border: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .rise {
-    animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   @keyframes rise {
     from {

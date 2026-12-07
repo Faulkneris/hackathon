@@ -1,68 +1,181 @@
 "use client";
 
 import { useState } from "react";
+import { ArrowRight, ClipboardCheck, SlidersHorizontal, Stethoscope } from "lucide-react";
 import { SIM, breakPoints, snapshot, type Mode } from "@/lib/sim";
+import { founderLoad, founders, hires, isMeasurable, leadOf, multiBoss, nameOf, neededStyle } from "@/lib/calc";
 import type { Signal } from "@/lib/health";
 import type { Team } from "@/lib/types";
-import { Avatar, Tag } from "./ui";
+import { Avatar, Bar, Button, Card, CardHead, Person, Pill, Segmented, Spark, Tag } from "./ui";
 
-const FOUNDERS = ["Mia", "Jonas", "Ava"];
-const VIEW_NAMES = ["", "Team", "Structure scan", "Role cards", "Leadership match", "Team pulse", "Change plan"];
-
-export function Overview({ t, go, signals }: { t: Team; go: (v: number) => void; signals: Signal[] }) {
+export function Overview({ t, go }: { t: Team; go: (v: number) => void; signals: Signal[] }) {
   const today = Math.min(SIM.max, Math.max(SIM.min, t.people.length || SIM.min));
   const [n, setN] = useState(today);
   const [mode, setMode] = useState<Mode>("asis");
   const s = snapshot(n, mode);
   const asis = snapshot(n, "asis");
   const bps = breakPoints();
-  const broken = bps.filter((b) => b.at <= n);
   const next = bps.find((b) => b.at > n);
-  const pct = ((n - SIM.min) / (SIM.max - SIM.min)) * 100;
+
+  // Real-team numbers
+  const fs = founders(t).map((f) => ({ f, l: founderLoad(t, f) }));
+  const busiest = fs.reduce<(typeof fs)[number] | null>((b, x) => (!b || x.l.hours > b.l.hours ? x : b), null);
+  const bosses = multiBoss(t);
+  const hs = hires(t);
+  const krPer = hs.map((h) => (t.roles[h.id]?.krs || []).filter((k) => k.trim() && isMeasurable(k)).length);
+  const krAll = hs.reduce((a, h) => a + (t.roles[h.id]?.krs || []).filter((k) => k.trim()).length, 0);
+  const krOk = krPer.reduce((a, b) => a + b, 0);
+  const fit = hs.map((h) => (neededStyle(leadOf(t, h.id)) === leadOf(t, h.id).current ? 1 : 0));
+  const fitOk = fit.reduce<number>((a, b) => a + b, 0);
+
+  const kpis = [
+    {
+      label: "Busiest founder",
+      value: busiest ? `${busiest.l.hours}` : "—",
+      unit: "h/week",
+      delta: busiest && busiest.l.hours > SIM.limit ? `+${busiest.l.hours - SIM.limit} h over the limit` : "under 50 h",
+      tone: busiest && busiest.l.hours > SIM.limit ? "text-bad" : "text-good",
+      spark: fs.map((x) => x.l.hours),
+      sparkTone: "bad" as const,
+      view: 2,
+    },
+    {
+      label: "Two bosses",
+      value: `${bosses.length}`,
+      unit: bosses.length === 1 ? "person" : "people",
+      delta: bosses.length ? bosses.map((b) => b.name).join(", ") : "everyone has one",
+      tone: bosses.length ? "text-bad" : "text-good",
+      spark: hs.map((h) => h.reportsTo.length || 0.3),
+      sparkTone: "bad" as const,
+      view: 1,
+    },
+    {
+      label: "Measurable goals",
+      value: `${krOk}`,
+      unit: `/ ${krAll} KRs`,
+      delta: krAll - krOk ? `${krAll - krOk} need a number + date` : "all measurable",
+      tone: krAll - krOk ? "text-warn" : "text-good",
+      spark: krPer.map((x) => x || 0.3),
+      sparkTone: "accent" as const,
+      view: 3,
+    },
+    {
+      label: "Led the right way",
+      value: `${fitOk}`,
+      unit: `/ ${hs.length}`,
+      delta: hs.length - fitOk ? `${hs.length - fitOk} style mismatch${hs.length - fitOk === 1 ? "" : "es"}` : "every style fits",
+      tone: hs.length - fitOk ? "text-warn" : "text-good",
+      spark: fit.map((x) => x || 0.3),
+      sparkTone: "accent" as const,
+      view: 4,
+    },
+  ];
 
   return (
     <>
-      {/* Heading */}
-      <header className="flex flex-col gap-4 pb-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="mb-3 flex items-center gap-2">
-            <Tag tone="brand">Growth simulator</Tag>
-            <span className="text-[12px] text-ink-400">Fayol · Lewin · Kotter</span>
-          </div>
-          <h1 className="text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] sm:text-[36px] xl:text-[42px]">
-            <span className="text-ink-400">From 5 to 25 people.</span>
-            <br />
-            See what breaks before it does.
+      {/* What this is */}
+      <header className="flex flex-col gap-4 pt-1 md:flex-row md:items-end md:justify-between">
+        <div className="max-w-[640px]">
+          <p className="text-[13px] font-medium text-faint">
+            {t.company || "Your start-up"} · {t.people.length} people today
+          </p>
+          <h1 className="mt-1.5 text-[30px] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[38px]">
+            See What Breaks Before
+            <br className="hidden sm:block" /> Your Start-up Grows
           </h1>
-          <p className="mt-3 max-w-[520px] text-[14px] leading-relaxed text-ink-500">
-            Drag the team size. Outgrow shows where founders become the bottleneck, and the fix to start before you get there.
+          <p className="mt-3 text-[15px] leading-relaxed text-muted">
+            Outgrow simulates your team from 5 to 25 people, finds where the founders become the bottleneck, and turns it into clear roles, goals and
+            feedback for every hire.
           </p>
         </div>
-        <div className="w-full sm:w-[260px]">
-          <ModeToggle mode={mode} setMode={setMode} />
-        </div>
+        <Button className="!h-10 !px-4" onClick={() => go(1)}>
+          Check our team <ArrowRight size={15} />
+        </Button>
       </header>
 
-      {/* Stage */}
-      <section className="overflow-hidden rounded-[20px] bg-white shadow-card">
-        {/* Slider row */}
-        <div className="border-b border-ink-100 px-4 pb-5 pt-4 sm:px-6">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="text-[12px] font-medium text-ink-500">Team size</p>
-              <p className="num mt-0.5 text-[44px] font-semibold leading-none tracking-[-0.04em]">
-                {n}
-                <span className="ml-1.5 text-[15px] font-medium tracking-normal text-ink-400">people</span>
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-right sm:grid-cols-4">
-              <Kpi label="Busiest founder" value={`${s.hours} h`} bad={s.hours > SIM.limit} />
-              <Kpi label="Reports / founder" value={`${s.founderReports}`} bad={s.founderReports > 5} />
-              <Kpi label="Two bosses" value={`${s.twoBosses}`} bad={s.twoBosses > 0} />
-              <Kpi label="Decisions waiting" value={`${s.approvals}/wk`} bad={s.approvals > 30} />
-            </div>
+      {/* How it works */}
+      <div className="grid overflow-hidden rounded-[18px] border border-line bg-surface sm:grid-cols-3">
+        {[
+          { n: 1, icon: SlidersHorizontal, title: "Simulate growth", text: "Drag 5 → 25 people and see what breaks, and when.", view: 0, model: "Fayol" },
+          { n: 2, icon: Stethoscope, title: "Diagnose your team", text: "Structure, roles, leadership and pulse, person by person.", view: 1, model: "Fayol · OKRs · Hersey-Blanchard · Hawthorne" },
+          { n: 3, icon: ClipboardCheck, title: "Get the change plan", text: "Every fix in the right order, ready to share.", view: 6, model: "Lewin · Kotter · ADKAR" },
+        ].map((x, i) => (
+          <button
+            key={x.n}
+            type="button"
+            onClick={() => (x.view ? go(x.view) : document.getElementById("sim")?.scrollIntoView({ behavior: "smooth" }))}
+            className={`flex gap-3 p-4 text-left transition hover:bg-surface2 ${i ? "border-t border-line sm:border-l sm:border-t-0" : ""}`}
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-surface2 text-fg ring-1 ring-line">
+              <x.icon size={17} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[14px] font-semibold">
+                <span className="text-faint">{x.n}.</span> {x.title}
+              </span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-muted">{x.text}</span>
+              <span className="mt-1.5 block truncate text-[11px] font-medium text-accentfg">{x.model}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* KPI strip: the real team */}
+      <div className="grid grid-cols-2 overflow-hidden rounded-[18px] border border-line bg-surface lg:grid-cols-4">
+        {kpis.map((k, i) => (
+          <button
+            key={k.label}
+            type="button"
+            onClick={() => go(k.view)}
+            className={`flex items-end justify-between gap-2 p-4 text-left transition hover:bg-surface2 ${i % 2 ? "border-l border-line" : ""} ${i > 1 ? "border-t border-line lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}
+          >
+            <span className="min-w-0">
+              <span className="block truncate text-[13px] text-muted">{k.label}</span>
+              <span className="num mt-1 block text-[30px] font-semibold leading-none tracking-[-0.03em]">
+                {k.value}
+                <span className="ml-1 text-[13px] font-medium tracking-normal text-faint">{k.unit}</span>
+              </span>
+              <span className={`mt-1.5 block truncate text-[12px] font-medium ${k.tone}`}>{k.delta}</span>
+            </span>
+            <span className="hidden sm:block">
+              <Spark values={k.spark} tone={k.sparkTone} />
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Simulator + busiest founder */}
+      <div id="sim" className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <Card className="!p-0">
+          <div className="flex flex-col gap-3 p-4 pb-0 sm:flex-row sm:items-center sm:justify-between sm:p-5 sm:pb-0">
+            <p className="text-[15px] font-semibold tracking-[-0.01em]">
+              Growth simulator <span className="ml-1 text-[13px] font-normal text-faint">drag the team size</span>
+            </p>
+            <Segmented
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "asis", label: <><span className="h-1.5 w-1.5 rounded-full bg-bad" />As-is</> },
+                { value: "outgrow", label: <><span className="h-1.5 w-1.5 rounded-full bg-good" />With Outgrow</> },
+              ]}
+            />
           </div>
-          <div className="relative mt-5">
+
+          <div className="flex flex-wrap items-end gap-x-7 gap-y-3 px-4 pt-4 sm:px-5">
+            <p className="num text-[44px] font-semibold leading-none tracking-[-0.04em]">
+              {n}
+              <span className="ml-1.5 text-[15px] font-medium tracking-normal text-faint">people</span>
+            </p>
+            <Stat label="Busiest founder" value={`${s.hours} h`} bad={s.hours > SIM.limit} />
+            <Stat label="Reports per founder" value={`${s.founderReports}`} bad={s.founderReports > 5} />
+            <Stat label="Two bosses" value={`${s.twoBosses}`} bad={s.twoBosses > 0} />
+            <Stat label="Decisions waiting" value={`${s.approvals}/wk`} bad={s.approvals > 30} />
+          </div>
+
+          <div className="px-2 pt-3 sm:px-3">
+            <HoursChart n={n} mode={mode} />
+          </div>
+          <div className="pl-[calc(0.5rem+1.5%)] pr-[calc(0.5rem+5.4%)] sm:pl-[calc(0.75rem+1.5%)] sm:pr-[calc(0.75rem+5.4%)]">
             <input
               aria-label="Team size"
               type="range"
@@ -71,329 +184,217 @@ export function Overview({ t, go, signals }: { t: Team; go: (v: number) => void;
               value={n}
               onChange={(e) => setN(Number(e.target.value))}
               className="sim w-full"
-              style={{ ["--p" as string]: `${pct}%` }}
+              style={{ ["--p" as string]: `${((n - SIM.min) / (SIM.max - SIM.min)) * 100}%` }}
             />
-            <div className="relative mt-2 h-4 text-[11px] text-ink-400">
-              <span className="absolute left-0">5</span>
-              {bps.map((b) =>
-                b.at <= SIM.max ? (
-                  <span
-                    key={b.id}
-                    className={`absolute top-0 h-1.5 w-1.5 -translate-x-1/2 rounded-full ${mode === "asis" ? "bg-bad-500" : "bg-brand-500"}`}
-                    style={{ left: `${((b.at - SIM.min) / (SIM.max - SIM.min)) * 100}%` }}
-                    title={`${b.at}: ${b.title}`}
-                  />
-                ) : null,
-              )}
+            <div className="relative mt-1 h-6 text-[11px] text-faint">
+              <span className="absolute left-0 top-2">5</span>
+              <span className="absolute right-0 top-2">25</span>
               <button
                 type="button"
                 onClick={() => setN(today)}
-                className="absolute -translate-x-1/2 whitespace-nowrap font-medium text-ink-700 underline decoration-ink-300 underline-offset-2"
-                style={{ left: `${((today - SIM.min) / (SIM.max - SIM.min)) * 100}%`, top: 8 }}
+                className="absolute top-2 -translate-x-1/2 whitespace-nowrap font-medium text-accentfg"
+                style={{ left: `${((today - SIM.min) / (SIM.max - SIM.min)) * 100}%` }}
               >
-                {t.company || "You"} today
+                ▲ {t.company || "you"} today
               </button>
-              <span className="absolute right-0">25</span>
             </div>
           </div>
-        </div>
-
-        <div className="grid lg:grid-cols-[1.05fr_1fr]">
-          {/* Org chart */}
-          <div className="border-b border-ink-100 p-4 sm:p-6 lg:border-b-0 lg:border-r">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-[13px] font-medium">Org chart at {n}</p>
-              <Legend mode={mode} />
-            </div>
-            <OrgViz n={n} mode={mode} />
-          </div>
-
-          {/* Chart */}
-          <div className="p-4 sm:p-6">
-            <div className="mb-1 flex items-center justify-between">
-              <p className="text-[13px] font-medium">Busiest founder&apos;s week</p>
-              <span className="text-[11px] text-ink-400">h / week · 50 h = limit</span>
-            </div>
-            <HoursChart n={n} mode={mode} />
-            <div className="mt-3 rounded-xl bg-ink-50 px-3 py-2.5 text-[13px]">
-              {mode === "asis" ? (
-                next ? (
-                  <p>
-                    <b className="font-semibold">Next break at {next.at} people:</b> {next.title.toLowerCase()}.{" "}
-                    <span className="text-ink-500">
-                      Lewin says unfreeze first: start the change at <b className="text-ink-900">{Math.max(SIM.min, next.at - 2)}</b>, not after.
-                    </span>
-                  </p>
-                ) : (
-                  <p>
-                    <b className="font-semibold">{broken.length} things are broken.</b> <span className="text-ink-500">Switch to “With Outgrow” to see the fixed structure.</span>
-                  </p>
-                )
+          <div className="m-4 mt-2 rounded-[14px] bg-surface2 px-4 py-3 text-[13px] leading-snug ring-1 ring-line sm:m-5 sm:mt-2">
+            {mode === "asis" ? (
+              next ? (
+                <p>
+                  <b className="font-semibold">Next break at {next.at} people:</b> {next.title.toLowerCase()}.{" "}
+                  <span className="text-muted">
+                    Lewin: unfreeze first. Start the change at <b className="text-fg">{Math.max(SIM.min, next.at - 2)} people</b>, before it breaks.
+                  </span>
+                </p>
               ) : (
                 <p>
-                  <b className="font-semibold text-brand-700">{asis.hours - s.hours} h/week back</b> for the busiest founder at {n} people.{" "}
-                  <span className="text-ink-500">Stays under 50 h all the way to 25.</span>
+                  <b className="font-semibold">Everything is broken at {n}.</b> <span className="text-muted">Switch to “With Outgrow” to see the fixed structure.</span>
                 </p>
-              )}
+              )
+            ) : (
+              <p>
+                <b className="font-semibold text-good">{asis.hours - s.hours} h a week back</b> for the busiest founder at {n} people.{" "}
+                <span className="text-muted">Team leads from 10 people, max 5 reports each, every task handed off.</span>
+              </p>
+            )}
+          </div>
+        </Card>
+
+        {busiest && (
+          <Card>
+            <div className="flex items-start justify-between gap-2">
+              <Person name={busiest.f.name} sub={busiest.f.title} size={40} />
+              {busiest.l.overloaded ? <Pill tone="bad">Over limit</Pill> : <Pill tone="good">Healthy</Pill>}
             </div>
-          </div>
-        </div>
-
-        {/* Breaking points */}
-        <div className="border-t border-ink-100">
-          <div className="flex items-center justify-between px-4 pt-4 sm:px-6">
-            <p className="text-[13px] font-medium">
-              Breaking points <span className="text-ink-400">· {mode === "asis" ? `${broken.length} of ${bps.length} broken at ${n}` : `${broken.length} fixed by Outgrow`}</span>
-            </p>
-          </div>
-          <ul className="divide-y divide-ink-100 px-2 pb-2 pt-2 sm:px-4">
-            {bps.map((b) => {
-              const hit = b.at <= n;
-              return (
-                <li key={b.id}>
-                  <button type="button" onClick={() => go(b.step)} className="flex w-full items-start gap-3 rounded-xl px-2 py-3 text-left hover:bg-ink-50">
-                    <span
-                      className={`num mt-0.5 flex h-7 w-9 shrink-0 items-center justify-center rounded-lg text-[12px] font-semibold ${
-                        !hit ? "bg-ink-100 text-ink-400" : mode === "asis" ? "bg-bad-50 text-bad-600" : "bg-brand-50 text-brand-700"
-                      }`}
-                    >
-                      {b.at}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className={`text-[14px] font-medium ${hit ? "text-ink-900" : "text-ink-500"}`}>{b.title}</span>
-                        <Tag>{b.theory}</Tag>
-                      </span>
-                      <span className="mt-0.5 block text-[13px] leading-snug text-ink-500">
-                        {mode === "outgrow" ? <>Fix: {b.fix}</> : b.symptom}
-                      </span>
-                    </span>
-                    <span className={`mt-1 shrink-0 text-[12px] font-medium ${!hit ? "text-ink-400" : mode === "asis" ? "text-bad-600" : "text-brand-700"}`}>
-                      {!hit ? `in ${b.at - n} hire${b.at - n === 1 ? "" : "s"}` : mode === "asis" ? "Broken" : "Fixed ✓"}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="flex flex-col items-start justify-between gap-3 rounded-[20px] bg-ink-900 px-5 py-5 text-white sm:flex-row sm:items-center sm:px-6">
-        <div>
-          <p className="text-[15px] font-semibold">Fix it before it breaks.</p>
-          <p className="text-[13px] text-white/60">Six steps turn your real team into clear roles, goals and a change plan.</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => go(1)}
-          className="h-9 shrink-0 rounded-[10px] bg-white px-4 text-[13px] font-medium text-ink-900 shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] hover:bg-ink-100"
-        >
-          Build our change plan →
-        </button>
-      </section>
-
-      {/* Health */}
-      <section>
-        <div className="mb-3 mt-4 flex items-end justify-between">
-          <div>
-            <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{t.company || "Your team"} today</h2>
-            <p className="text-[13px] text-ink-500">Live from the six steps. Tap a card to fix it.</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          {signals.map((x) => (
-            <button
-              key={x.view}
-              type="button"
-              onClick={() => go(x.view)}
-              className="group rounded-2xl bg-white p-4 text-left shadow-card transition-shadow hover:shadow-[0_0_0_1px_rgba(16,18,24,0.12),0_8px_24px_-12px_rgba(16,18,24,0.18)]"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium text-ink-400">
-                  {x.view}. {VIEW_NAMES[x.view]}
-                </span>
-                {x.count > 0 ? (
-                  <span className="h-2 w-2 rounded-full bg-bad-500" />
-                ) : (
-                  <span className="h-2 w-2 rounded-full bg-brand-500" />
-                )}
+            <div className="mt-4 rounded-[14px] bg-surface2 p-4 ring-1 ring-line">
+              <p className="text-[12px] text-muted">Hours this week</p>
+              <p className="num mt-1 text-[34px] font-semibold leading-none tracking-[-0.03em]">
+                {busiest.l.hours} h <span className="text-[14px] font-medium tracking-normal text-faint">/ {SIM.limit} h limit</span>
+              </p>
+              <div className="mt-3">
+                <Bar value={busiest.l.hours} max={75} tone={busiest.l.overloaded ? "bad" : "good"} mark={SIM.limit} />
               </div>
-              <p className="num mt-2 text-[26px] font-semibold leading-none tracking-[-0.03em]">{x.value}</p>
-              <p className="mt-1 text-[13px] font-medium">{x.label}</p>
-              <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-ink-500">{x.detail}</p>
-            </button>
-          ))}
-        </div>
-      </section>
+            </div>
+            <p className="mb-2 mt-4 text-[12px] font-medium text-muted">
+              A hire could do {busiest.l.handOff.length} of these · {busiest.l.handOff.reduce((a, x) => a + x.hours, 0)} h
+            </p>
+            <ul className="space-y-2">
+              {busiest.l.handOff.slice(0, 4).map((x) => (
+                <li key={x.id} className="flex items-center gap-2 text-[13px]">
+                  <span className="min-w-0 flex-1 truncate">{x.task}</span>
+                  <span className="num text-faint">{x.hours} h</span>
+                  <ArrowRight size={13} className="text-faint" />
+                  {x.handTo ? <Avatar name={nameOf(t, x.handTo)} size={20} /> : <Tag>pick</Tag>}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Button variant="tint" onClick={() => go(2)}>
+                Hand off tasks
+              </Button>
+              <Button variant="ghost" onClick={() => go(1)}>
+                Org chart
+              </Button>
+            </div>
+          </Card>
+        )}
+      </div>
+
+      {/* Breaking points + founder load */}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <Card className="!px-0 !pb-1">
+          <div className="px-4 sm:px-5">
+            <CardHead title="Breaking points" meta={mode === "asis" ? `at ${n} people, as-is` : `at ${n} people, with Outgrow`} />
+          </div>
+          <div className="overflow-x-auto px-1 sm:px-2">
+            <table className="w-full min-w-[560px]">
+              <thead>
+                <tr>
+                  <th className="w-14 px-3 pb-2 text-left text-[12px] font-medium text-faint">At</th>
+                  <th className="px-3 pb-2 text-left text-[12px] font-medium text-faint">What breaks</th>
+                  <th className="px-3 pb-2 text-left text-[12px] font-medium text-faint">Course model</th>
+                  <th className="px-3 pb-2 text-right text-[12px] font-medium text-faint">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bps.map((b) => {
+                  const hit = b.at <= n;
+                  return (
+                    <tr key={b.id} onClick={() => go(b.step)} className="cursor-pointer hover:bg-surface2">
+                      <td className="num border-t border-line px-3 py-3 text-[14px] font-semibold">{b.at}</td>
+                      <td className="border-t border-line px-3 py-3">
+                        <p className="text-[14px] font-medium">{b.title}</p>
+                        <p className="text-[12px] text-muted">{mode === "asis" ? b.symptom : `Fix: ${b.fix}`}</p>
+                      </td>
+                      <td className="border-t border-line px-3 py-3 text-[13px] text-muted">{b.theory}</td>
+                      <td className="border-t border-line px-3 py-3 text-right">
+                        {!hit ? (
+                          <Pill>
+                            in {b.at - n} hire{b.at - n === 1 ? "" : "s"}
+                          </Pill>
+                        ) : mode === "asis" ? (
+                          <Pill tone="bad">Broken</Pill>
+                        ) : (
+                          <Pill tone="good">Prevented</Pill>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <Card>
+          <CardHead title="Founder load" meta="this week" right={<span className="text-[12px] text-faint">limit 50 h</span>} />
+          <ul className="space-y-4">
+            {fs.map(({ f, l }) => (
+              <li key={f.id} className="flex items-center gap-3">
+                <div className="w-[118px] shrink-0">
+                  <Person name={f.name} sub={`${hires(t).filter((h) => h.reportsTo.includes(f.id)).length} reports`} size={30} />
+                </div>
+                <div className="flex-1">
+                  <Bar value={l.hours} max={75} tone={l.overloaded ? "bad" : l.hours > 45 ? "warn" : "accent"} mark={SIM.limit} />
+                </div>
+                <span className={`num w-11 text-right text-[14px] font-semibold ${l.overloaded ? "text-bad" : ""}`}>{l.hours} h</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 border-t border-line pt-4">
+            <p className="text-[13px] font-medium">Fix it before it breaks</p>
+            <p className="mt-0.5 text-[12px] leading-snug text-muted">Six steps turn this team into clear roles, goals and a change plan.</p>
+            <Button className="mt-3 w-full" onClick={() => go(1)}>
+              Start with step 1 <ArrowRight size={15} />
+            </Button>
+          </div>
+        </Card>
+      </div>
     </>
   );
 }
 
-function ModeToggle({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
-  return (
-    <div className="flex gap-0.5 rounded-xl bg-ink-200/60 p-[3px]">
-      {(
-        [
-          ["asis", "As-is"],
-          ["outgrow", "With Outgrow"],
-        ] as [Mode, string][]
-      ).map(([m, l]) => (
-        <button
-          key={m}
-          type="button"
-          onClick={() => setMode(m)}
-          className={`flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[9px] text-[13px] font-medium transition-colors ${
-            mode === m ? "bg-white text-ink-900 shadow-keylight" : "text-ink-500 hover:text-ink-900"
-          }`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${m === "asis" ? "bg-bad-500" : "bg-brand-500"}`} />
-          {l}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Kpi({ label, value, bad }: { label: string; value: string; bad: boolean }) {
+function Stat({ label, value, bad }: { label: string; value: string; bad: boolean }) {
   return (
     <div>
-      <p className={`num text-[17px] font-semibold tracking-[-0.02em] transition-colors ${bad ? "text-bad-600" : "text-ink-900"}`}>{value}</p>
-      <p className="whitespace-nowrap text-[11px] text-ink-400">{label}</p>
-    </div>
-  );
-}
-
-function Legend({ mode }: { mode: Mode }) {
-  return (
-    <div className="flex items-center gap-3 text-[11px] text-ink-500">
-      <span className="flex items-center gap-1">
-        <span className="h-2.5 w-2.5 rounded-full bg-ink-300" /> Hire
-      </span>
-      {mode === "outgrow" ? (
-        <span className="flex items-center gap-1">
-          <span className="h-2.5 w-2.5 rounded-full bg-brand-500" /> Team lead
-        </span>
-      ) : (
-        <span className="flex items-center gap-1">
-          <span className="h-2.5 w-2.5 rounded-full bg-bad-500" /> Two bosses
-        </span>
-      )}
-    </div>
-  );
-}
-
-function OrgViz({ n, mode }: { n: number; mode: Mode }) {
-  const s = snapshot(n, mode);
-  const cols: { leads: number[]; plain: number; bad: number }[] = FOUNDERS.map(() => ({ leads: [], plain: 0, bad: 0 }));
-
-  if (mode === "asis") {
-    for (let i = 0; i < s.hires; i++) cols[i % 3].plain++;
-    // two-boss hires sit under the first founder and are claimed by a second
-    for (let i = 0; i < s.twoBosses; i++) cols[i % 3].bad++;
-  } else if (s.leads) {
-    const members = s.hires - s.leads;
-    const perLead = Array.from({ length: s.leads }, (_, i) => Math.floor(members / s.leads) + (i < members % s.leads ? 1 : 0));
-    perLead.forEach((m, i) => cols[i % 3].leads.push(m));
-  } else {
-    for (let i = 0; i < s.hires; i++) cols[i % 3].plain++;
-  }
-
-  return (
-    <div className="grid grid-cols-3 gap-2">
-      {FOUNDERS.map((f, i) => {
-        const c = cols[i];
-        const reports = mode === "asis" || !s.leads ? c.plain : c.leads.length;
-        const over = reports > 5 || (i === 0 && s.hours > SIM.limit);
-        return (
-          <div key={f} className="flex flex-col items-center">
-            <div className="relative">
-              <Avatar name={f} size={40} ring={over ? "bad" : undefined} />
-              {over && (
-                <span className="num absolute -right-2 -top-1.5 rounded-full bg-bad-500 px-1 text-[10px] font-semibold text-white">
-                  {i === 0 && s.hours > SIM.limit ? `${s.hours}h` : `${reports}`}
-                </span>
-              )}
-            </div>
-            <p className="mt-1.5 text-[12px] font-medium">{f}</p>
-            <p className="text-[10px] text-ink-400">{reports} report{reports === 1 ? "" : "s"}</p>
-            <span className="my-2 h-4 w-px bg-ink-200" />
-            {c.leads.length ? (
-              <div className="flex w-full flex-col items-center gap-2">
-                {c.leads.map((m, j) => (
-                  <div key={j} className="w-full rounded-xl bg-brand-50/70 px-1.5 pb-2 pt-1.5 ring-1 ring-brand-100">
-                    <div className="mx-auto mb-1.5 h-3.5 w-3.5 rounded-full bg-brand-500 ring-2 ring-white" />
-                    <Dots count={m} bad={0} />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <Dots count={c.plain} bad={c.bad} />
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function Dots({ count, bad }: { count: number; bad: number }) {
-  return (
-    <div className="flex max-w-[96px] flex-wrap justify-center gap-1">
-      {Array.from({ length: count }, (_, i) => (
-        <span key={i} className={`h-3.5 w-3.5 rounded-full transition-colors ${i < bad ? "bg-bad-500" : "bg-ink-300"}`} />
-      ))}
+      <p className="whitespace-nowrap text-[12px] text-faint">{label}</p>
+      <p className={`num text-[18px] font-semibold tracking-[-0.02em] ${bad ? "text-bad" : ""}`}>{value}</p>
     </div>
   );
 }
 
 function HoursChart({ n, mode }: { n: number; mode: Mode }) {
   const W = 520;
-  const H = 210;
-  const pad = { l: 30, r: 10, t: 12, b: 24 };
+  const H = 200;
+  const pad = { l: 8, r: 28, t: 30, b: 8 };
   const yMin = 30;
   const yMax = 80;
   const x = (v: number) => pad.l + ((v - SIM.min) / (SIM.max - SIM.min)) * (W - pad.l - pad.r);
   const y = (v: number) => pad.t + (1 - (Math.min(yMax, v) - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
   const range = Array.from({ length: SIM.max - SIM.min + 1 }, (_, i) => SIM.min + i);
-  const path = (m: Mode) => range.map((v, i) => `${i ? "L" : "M"}${x(v).toFixed(1)},${y(snapshot(v, m).hours).toFixed(1)}`).join(" ");
-  const area = `${path("asis")} L${x(SIM.max)},${y(SIM.limit)} L${x(SIM.min)},${y(SIM.limit)} Z`;
+  const line = (m: Mode) => range.map((v, i) => `${i ? "L" : "M"}${x(v).toFixed(1)},${y(snapshot(v, m).hours).toFixed(1)}`).join(" ");
+  const area = (m: Mode) => `${line(m)} L${x(SIM.max)},${H - pad.b} L${x(SIM.min)},${H - pad.b} Z`;
   const cur = snapshot(n, mode);
+  const col = mode === "asis" ? "rgb(var(--bad))" : "rgb(var(--good))";
+  const tipX = Math.min(W - pad.r - 64, Math.max(pad.l, x(n) - 32));
+  const bps = breakPoints();
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Busiest founder hours per week by team size">
       <defs>
-        <clipPath id="above">
-          <rect x="0" y="0" width={W} height={y(SIM.limit)} />
-        </clipPath>
+        <linearGradient id="fillA" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor={col} stopOpacity=".2" />
+          <stop offset="1" stopColor={col} stopOpacity="0" />
+        </linearGradient>
       </defs>
       {[30, 40, 50, 60, 70, 80].map((v) => (
         <g key={v}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#F1F1F4" />
-          <text x={pad.l - 8} y={y(v) + 3.5} textAnchor="end" fontSize="10" fill="#8A8F99" className="num">
-            {v}
+          <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="rgb(var(--line))" strokeDasharray={v === 50 ? "0" : "2 4"} strokeWidth={v === 50 ? 1.5 : 1} />
+          <text x={W - pad.r + 6} y={y(v) + 3.5} fontSize="10" fill="rgb(var(--faint))" className="num">
+            {v}h
           </text>
         </g>
       ))}
-      {[5, 10, 15, 20, 25].map((v) => (
-        <text key={v} x={x(v)} y={H - 6} textAnchor="middle" fontSize="10" fill="#8A8F99" className="num">
-          {v}
-        </text>
-      ))}
-      <path d={area} fill="#E5484D" opacity={mode === "asis" ? 0.08 : 0.03} clipPath="url(#above)" />
-      <line x1={pad.l} x2={W - pad.r} y1={y(SIM.limit)} y2={y(SIM.limit)} stroke="#0B0C0E" strokeDasharray="3 4" opacity=".35" />
-      <path d={path("asis")} fill="none" stroke="#E5484D" strokeWidth={mode === "asis" ? 2.25 : 1.5} opacity={mode === "asis" ? 1 : 0.35} strokeLinejoin="round" />
-      <path d={path("outgrow")} fill="none" stroke="#13884F" strokeWidth={mode === "outgrow" ? 2.25 : 1.5} opacity={mode === "outgrow" ? 1 : 0.35} strokeLinejoin="round" />
-      <line x1={x(n)} x2={x(n)} y1={pad.t} y2={H - pad.b} stroke="#0B0C0E" opacity=".12" />
-      <circle cx={x(n)} cy={y(cur.hours)} r="5" fill="#fff" stroke={mode === "asis" ? "#E5484D" : "#13884F"} strokeWidth="2.25" />
-      <g transform={`translate(${Math.min(W - pad.r - 44, Math.max(pad.l, x(n) - 22))}, ${Math.max(0, y(cur.hours) - 30)})`}>
-        <rect width="44" height="20" rx="6" fill="#0B0C0E" />
-        <text x="22" y="13.5" textAnchor="middle" fontSize="11" fontWeight="600" fill="#fff" className="num">
-          {cur.hours} h
+      <text x={pad.l + 2} y={y(50) - 6} fontSize="10" fontWeight="600" fill="rgb(var(--muted))">
+        50 h limit
+      </text>
+      <path d={area(mode)} fill="url(#fillA)" />
+      <path d={line(mode === "asis" ? "outgrow" : "asis")} fill="none" stroke="rgb(var(--faint))" strokeWidth="1.25" strokeDasharray="3 3" opacity=".7" />
+      <path d={line(mode)} fill="none" stroke={col} strokeWidth="2.25" strokeLinejoin="round" />
+      {mode === "asis" &&
+        bps.map((b) => (
+          <circle key={b.id} cx={x(b.at)} cy={y(snapshot(b.at, "asis").hours)} r="3" fill={b.at <= n ? col : "rgb(var(--surface))"} stroke={col} strokeWidth="1.5" />
+        ))}
+      <line x1={x(n)} x2={x(n)} y1={y(cur.hours)} y2={H - pad.b} stroke="rgb(var(--fg))" strokeDasharray="2 3" opacity=".3" />
+      <circle cx={x(n)} cy={y(cur.hours)} r="5.5" fill="rgb(var(--surface))" stroke={col} strokeWidth="2.5" />
+      <g transform={`translate(${tipX}, ${Math.max(0, y(cur.hours) - 34)})`}>
+        <rect width="64" height="22" rx="7" fill="rgb(var(--key))" />
+        <text x="32" y="15" textAnchor="middle" fontSize="11" fontWeight="600" fill="rgb(var(--keyfg))" className="num">
+          {n} · {cur.hours} h
         </text>
       </g>
     </svg>
   );
 }
-

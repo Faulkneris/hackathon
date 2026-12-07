@@ -1,6 +1,9 @@
 import type { Config } from "tailwindcss";
 
+const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+
 const config: Config = {
+  darkMode: "class",
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
@@ -9,16 +12,29 @@ const config: Config = {
         mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
       },
       colors: {
-        // One accent (growth green) on cool greys; red only means "breaks".
-        brand: { 50: "#ECF8F1", 100: "#D3F0DF", 200: "#A6E0C0", 500: "#1FA463", 600: "#13884F", 700: "#0E6B3E", 900: "#0A3B24" },
-        ink: { 900: "#0B0C0E", 700: "#2A2D33", 500: "#5E636E", 400: "#8A8F99", 300: "#B9BDC5", 200: "#E4E5EA", 100: "#F1F1F4", 50: "#F7F7F9" },
-        bad: { 50: "#FEF1F1", 100: "#FDDCDC", 500: "#E5484D", 600: "#CE2C31", 700: "#A1191E" },
-        warn: { 50: "#FFF7EB", 100: "#FFE9C7", 500: "#F5A524", 700: "#9A5B00" },
+        bg: v("bg"),
+        surface: v("surface"),
+        surface2: v("surface2"),
+        line: v("line"),
+        fg: v("fg"),
+        muted: v("muted"),
+        faint: v("faint"),
+        accent: v("accent"),
+        accentsoft: v("accentsoft"),
+        accentfg: v("accentfg"),
+        bad: v("bad"),
+        badsoft: v("badsoft"),
+        warn: v("warn"),
+        warnsoft: v("warnsoft"),
+        good: v("good"),
+        goodsoft: v("goodsoft"),
+        key: v("key"),
+        keyfg: v("keyfg"),
       },
       boxShadow: {
-        card: "0 0 0 1px rgba(16,18,24,0.06), 0 1px 2px rgba(16,18,24,0.04), 0 4px 16px -8px rgba(16,18,24,0.06)",
-        key: "inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0B0C0E, 0 1px 2px rgba(0,0,0,0.25)",
-        keylight: "0 0 0 1px rgba(16,18,24,0.10), 0 1px 2px rgba(16,18,24,0.06), inset 0 -1px 0 rgba(16,18,24,0.04)",
+        card: "0 1px 2px rgb(var(--shadow) / 0.05), 0 8px 24px -12px rgb(var(--shadow) / 0.10)",
+        frame: "0 0 0 1px rgb(var(--line)), 0 30px 80px -30px rgb(var(--shadow) / 0.35)",
+        pop: "0 0 0 1px rgb(var(--line)), 0 1px 2px rgb(var(--shadow) / 0.08)",
       },
     },
   },

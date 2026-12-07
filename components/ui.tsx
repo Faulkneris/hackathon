@@ -2,18 +2,35 @@
 
 import { useState, type ReactNode } from "react";
 
+/* ---------- Surfaces ---------- */
+
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl bg-white p-4 shadow-card sm:p-5 ${className}`}>{children}</section>;
+  return <section className={`rounded-[18px] border border-line bg-surface p-4 sm:p-5 ${className}`}>{children}</section>;
 }
 
-export function H2({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+export function CardHead({ title, meta, right }: { title: ReactNode; meta?: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-3">
-      <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink-900">{children}</h2>
-      {sub && <p className="mt-0.5 text-[13px] leading-snug text-ink-500">{sub}</p>}
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <p className="min-w-0 truncate text-[15px] font-semibold tracking-[-0.01em]">
+        {title}
+        {meta !== undefined && <span className="ml-2 text-[13px] font-normal text-faint">{meta}</span>}
+      </p>
+      {right}
     </div>
   );
 }
+
+// Kept for older call sites
+export function H2({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="mb-3">
+      <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{children}</h2>
+      {sub && <p className="mt-0.5 text-[13px] leading-snug text-muted">{sub}</p>}
+    </div>
+  );
+}
+
+/* ---------- Controls ---------- */
 
 export function Button({
   children,
@@ -24,21 +41,22 @@ export function Button({
 }: {
   children: ReactNode;
   onClick?: () => void;
-  variant?: "primary" | "ghost" | "danger";
+  variant?: "primary" | "ghost" | "tint" | "danger";
   disabled?: boolean;
   className?: string;
 }) {
   const styles = {
-    primary: "bg-ink-900 text-white shadow-key hover:bg-ink-700 disabled:bg-ink-300 disabled:shadow-none",
-    ghost: "bg-white text-ink-900 shadow-keylight hover:bg-ink-50 disabled:text-ink-300",
-    danger: "bg-white text-bad-600 shadow-keylight hover:bg-bad-50",
+    primary: "bg-key text-keyfg hover:opacity-90 disabled:opacity-40",
+    ghost: "border border-line bg-surface text-fg hover:bg-surface2 disabled:opacity-40",
+    tint: "bg-accentsoft text-accentfg hover:brightness-95 dark:hover:brightness-125",
+    danger: "border border-line bg-surface text-bad hover:bg-badsoft",
   }[variant];
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] px-3.5 text-[13px] font-medium transition-colors active:translate-y-px ${styles} ${className}`}
+      className={`inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-[11px] px-3.5 text-[13px] font-medium transition active:translate-y-px ${styles} ${className}`}
     >
       {children}
     </button>
@@ -46,11 +64,11 @@ export function Button({
 }
 
 export function Label({ children }: { children: ReactNode }) {
-  return <span className="mb-1.5 block text-[12px] font-medium text-ink-500">{children}</span>;
+  return <span className="mb-1.5 block text-[12px] font-medium text-muted">{children}</span>;
 }
 
 export const inputCls =
-  "h-9 w-full rounded-[10px] bg-white px-3 text-[14px] text-ink-900 shadow-keylight outline-none transition-shadow placeholder:text-ink-300 focus:shadow-[0_0_0_1px_#13884F,0_0_0_4px_rgba(31,164,99,0.15)]";
+  "h-9 w-full rounded-[10px] border border-line bg-surface2 px-3 text-[14px] text-fg outline-none transition placeholder:text-faint focus:border-accent focus:bg-surface focus:ring-4 focus:ring-accent/15";
 
 export function Text({
   label,
@@ -89,7 +107,7 @@ export function Select({
   return (
     <label className="block">
       {label && <Label>{label}</Label>}
-      <select className={`${inputCls} appearance-none bg-[length:16px] bg-[right_10px_center] bg-no-repeat pr-8`} style={{ backgroundImage: CHEVRON }} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className={`${inputCls} cursor-pointer`} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -100,27 +118,26 @@ export function Select({
   );
 }
 
-const CHEVRON =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5' stroke='%238A8F99' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";
-
 export function Segmented<T extends string>({
   value,
   onChange,
   options,
+  className = "",
 }: {
   value: T;
   onChange: (v: T) => void;
-  options: { value: T; label: string }[];
+  options: { value: T; label: ReactNode }[];
+  className?: string;
 }) {
   return (
-    <div className="flex gap-0.5 rounded-[11px] bg-ink-100 p-[3px]">
+    <div className={`flex gap-0.5 rounded-[12px] bg-surface2 p-[3px] ring-1 ring-line ${className}`}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`h-8 flex-1 rounded-lg px-2.5 text-[13px] font-medium transition-colors ${
-            value === o.value ? "bg-white text-ink-900 shadow-keylight" : "text-ink-500 hover:text-ink-900"
+          className={`flex h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[9px] px-3 text-[13px] font-medium transition ${
+            value === o.value ? "bg-surface text-fg shadow-pop" : "text-muted hover:text-fg"
           }`}
         >
           {o.label}
@@ -130,55 +147,148 @@ export function Segmented<T extends string>({
   );
 }
 
-export function Warn({ title, children, tone = "amber" }: { title: string; children?: ReactNode; tone?: "amber" | "rose" | "green" | "brand" }) {
-  const t = {
-    amber: { box: "bg-warn-50", dot: "bg-warn-500", text: "text-ink-900" },
-    rose: { box: "bg-bad-50", dot: "bg-bad-500", text: "text-ink-900" },
-    green: { box: "bg-brand-50", dot: "bg-brand-500", text: "text-ink-900" },
-    brand: { box: "bg-ink-50", dot: "bg-ink-400", text: "text-ink-900" },
-  }[tone];
+/* ---------- Status ---------- */
+
+type Tone = "bad" | "warn" | "good" | "accent" | "neutral";
+const toneCls: Record<Tone, string> = {
+  bad: "bg-badsoft text-bad",
+  warn: "bg-warnsoft text-warn",
+  good: "bg-goodsoft text-good",
+  accent: "bg-accentsoft text-accentfg",
+  neutral: "bg-surface2 text-muted ring-1 ring-line",
+};
+const dotCls: Record<Tone, string> = { bad: "bg-bad", warn: "bg-warn", good: "bg-good", accent: "bg-accent", neutral: "bg-faint" };
+
+export function Pill({ children, tone = "neutral", dot = true }: { children: ReactNode; tone?: Tone; dot?: boolean }) {
   return (
-    <div className={`flex gap-2.5 rounded-xl px-3 py-2.5 text-[13px] ${t.box} ${t.text}`}>
-      <span className={`mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full ${t.dot}`} />
+    <span className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium ${toneCls[tone]}`}>
+      {dot && <span className={`h-1.5 w-1.5 rounded-full ${dotCls[tone]}`} />}
+      {children}
+    </span>
+  );
+}
+
+export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?: Tone | "ink" | "brand" }) {
+  const t: Tone = tone === "ink" ? "neutral" : tone === "brand" ? "accent" : tone;
+  return <span className={`inline-flex h-5 items-center whitespace-nowrap rounded-md px-1.5 text-[11px] font-medium ${toneCls[t]}`}>{children}</span>;
+}
+
+export function Warn({ title, children, tone = "amber" }: { title: string; children?: ReactNode; tone?: "amber" | "rose" | "green" | "brand" }) {
+  const t: Tone = { amber: "warn", rose: "bad", green: "good", brand: "accent" }[tone] as Tone;
+  return (
+    <div className="flex gap-2.5 rounded-xl bg-surface2 px-3 py-2.5 text-[13px] ring-1 ring-line">
+      <span className={`mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full ${dotCls[t]}`} />
       <div className="min-w-0">
         <p className="font-medium">{title}</p>
-        {children && <div className="mt-0.5 leading-snug text-ink-700">{children}</div>}
+        {children && <div className="mt-0.5 leading-snug text-muted">{children}</div>}
       </div>
     </div>
   );
 }
 
-export function Tag({ children, tone = "ink" }: { children: ReactNode; tone?: "ink" | "brand" | "bad" | "warn" }) {
-  const c = {
-    ink: "bg-ink-100 text-ink-700",
-    brand: "bg-brand-50 text-brand-700",
-    bad: "bg-bad-50 text-bad-700",
-    warn: "bg-warn-50 text-warn-700",
-  }[tone];
-  return <span className={`inline-flex h-5 items-center whitespace-nowrap rounded-md px-1.5 text-[11px] font-medium ${c}`}>{children}</span>;
+export function Bar({ value, max, tone = "accent", mark }: { value: number; max: number; tone?: Tone; mark?: number }) {
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  return (
+    <div className="relative h-2 w-full rounded-full bg-surface2 ring-1 ring-line">
+      <div className={`h-full rounded-full ${dotCls[tone]}`} style={{ width: `${pct}%` }} />
+      {mark !== undefined && <span className="absolute -top-1 h-4 w-px bg-fg/40" style={{ left: `${(mark / max) * 100}%` }} />}
+    </div>
+  );
 }
 
-const AV = ["#F2D9C8", "#CFE3F7", "#DCEFD9", "#EEDCF5", "#F7E7B5", "#D6E2E9", "#F4D2D8", "#D9D7F5"];
-export function Avatar({ name, size = 28, ring }: { name: string; size?: number; ring?: "bad" | "brand" }) {
+export function Spark({ values, hi, tone = "accent" }: { values: number[]; hi?: number; tone?: Tone }) {
+  const max = Math.max(...values, 1);
+  return (
+    <div className="flex h-9 items-end gap-[3px]">
+      {values.map((v, i) => (
+        <span
+          key={i}
+          className={`w-[4px] rounded-full ${i === hi || (hi === undefined && v === max) ? dotCls[tone] : "bg-line"}`}
+          style={{ height: `${Math.max(12, (v / max) * 100)}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* ---------- People ---------- */
+
+const AV = [
+  ["#FBD9C9", "#8A3B1A"],
+  ["#D3E4FD", "#1F4E8C"],
+  ["#D7F0DC", "#22663A"],
+  ["#EBDDFB", "#5B2E91"],
+  ["#FBEAB8", "#7A5A00"],
+  ["#FAD3DC", "#8C2342"],
+  ["#D4EEF0", "#1D5E66"],
+  ["#E3E0FB", "#3F3896"],
+];
+export function Avatar({ name, size = 28, ring }: { name: string; size?: number; ring?: "bad" | "brand" | "warn" }) {
   const i = [...(name || "?")].reduce((s, c) => s + c.charCodeAt(0), 0) % AV.length;
+  const ringCls =
+    ring === "bad" ? "ring-2 ring-bad ring-offset-2 ring-offset-surface" : ring === "warn" ? "ring-2 ring-warn ring-offset-2 ring-offset-surface" : ring === "brand" ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : "";
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-ink-700 ${
-        ring === "bad" ? "ring-2 ring-bad-500 ring-offset-2 ring-offset-white" : ring === "brand" ? "ring-2 ring-brand-500 ring-offset-2 ring-offset-white" : ""
-      }`}
-      style={{ width: size, height: size, background: AV[i], fontSize: size * 0.4 }}
+      className={`inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold ${ringCls}`}
+      style={{ width: size, height: size, background: AV[i][0], color: AV[i][1], fontSize: Math.round(size * 0.4) }}
     >
       {(name || "?").slice(0, 1).toUpperCase()}
     </span>
   );
 }
 
+export function AvatarStack({ names, size = 22 }: { names: string[]; size?: number }) {
+  return (
+    <span className="flex -space-x-1.5">
+      {names.map((n, i) => (
+        <span key={i} className="rounded-full ring-2 ring-surface">
+          <Avatar name={n} size={size} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function Person({ name, sub, size = 28, ring }: { name: string; sub?: string; size?: number; ring?: "bad" | "brand" | "warn" }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <Avatar name={name} size={size} ring={ring} />
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate text-[14px] font-medium">{name || "(no name)"}</span>
+        {sub && <span className="block truncate text-[12px] text-faint">{sub}</span>}
+      </span>
+    </span>
+  );
+}
+
+/* ---------- Table + selection ---------- */
+
+export function Th({ children, className = "" }: { children?: ReactNode; className?: string }) {
+  return <th className={`px-3 pb-2 pt-1 text-left text-[12px] font-medium text-faint ${className}`}>{children}</th>;
+}
+export function Td({ children, className = "" }: { children?: ReactNode; className?: string }) {
+  return <td className={`border-t border-line px-3 py-2.5 align-middle text-[13px] ${className}`}>{children}</td>;
+}
+export function rowCls(active: boolean) {
+  return `cursor-pointer transition-colors ${active ? "bg-accentsoft/60" : "hover:bg-surface2"}`;
+}
+
+export function Split({ main, side }: { main: ReactNode; side: ReactNode }) {
+  return (
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0 space-y-4">{main}</div>
+      <div className="space-y-4 xl:sticky xl:top-4">{side}</div>
+    </div>
+  );
+}
+
+/* ---------- Misc ---------- */
+
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   return (
     <Button
       variant="ghost"
-      className="!h-8 !px-3 text-xs"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
@@ -201,11 +311,11 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
 
 export function NextBack({ go, step, nextLabel }: { go: (s: number) => void; step: number; nextLabel?: string }) {
   return (
-    <div className="flex justify-between gap-2 pt-2">
+    <div className="flex justify-between gap-2 pt-1">
       <Button variant="ghost" onClick={() => go(step - 1)}>
         ← Back
       </Button>
-      {nextLabel && <Button onClick={() => go(step + 1)}>{nextLabel} →</Button>}
+      {nextLabel && <Button onClick={() => go(step + 1)}>Next: {nextLabel} →</Button>}
     </div>
   );
 }

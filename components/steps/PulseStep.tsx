@@ -1,123 +1,134 @@
 "use client";
 
 import { useState } from "react";
+import { Lock } from "lucide-react";
 import { hires, nameOf, pulseAverages } from "@/lib/calc";
 import { PULSE } from "@/lib/theory";
 import type { StepProps } from "@/lib/types";
-import { Button, Card, H2, NextBack, Warn } from "../ui";
+import { Button, Card, CardHead, Person, Pill, Split } from "../ui";
 
-export function PulseStep({ t, set, go }: StepProps) {
+export function PulseStep({ t, set }: StepProps) {
   const [who, setWho] = useState<string | null>(null);
   const [draft, setDraft] = useState<number[]>([]);
   const p = pulseAverages(t);
-
-  if (who) {
-    const done = draft.every((v) => v >= 1);
-    return (
-      <Card className="space-y-4">
-        <H2 sub={`Only ${nameOf(t, who)} should see this screen. Answers stay anonymous in the averages.`}>
-          Private pulse · {nameOf(t, who)}
-        </H2>
-        <p className="text-xs text-ink-500">{PULSE.scale}</p>
-        {PULSE.statements.map((s, i) => (
-          <div key={s.text}>
-            <p className="mb-1.5 text-sm font-medium">{s.text}</p>
-            <div className="flex gap-1.5">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setDraft((d) => d.map((v, j) => (j === i ? n : v)))}
-                  className={`h-10 flex-1 rounded-lg border text-sm font-semibold ${
-                    draft[i] === n ? "border-brand-600 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-500"
-                  }`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-        <div className="flex justify-between gap-2">
-          <Button variant="ghost" onClick={() => setWho(null)}>
-            Cancel
-          </Button>
-          <Button
-            disabled={!done}
-            onClick={() => {
-              set((x) => ({ ...x, pulse: { ...x.pulse, [who]: draft } }));
-              setWho(null);
-            }}
-          >
-            Save & hand back
-          </Button>
-        </div>
-      </Card>
-    );
-  }
+  const start = (id: string) => {
+    setDraft(PULSE.statements.map(() => 0));
+    setWho(id);
+  };
 
   return (
-    <>
-      <Card>
-        <H2 sub="Pass the phone: each hire answers 5 statements privately. Founders only see the averages.">Team pulse</H2>
-        <div className="flex flex-wrap gap-1.5">
-          {hires(t).map((h) => {
-            const answered = Array.isArray(t.pulse[h.id]);
-            return (
-              <button
-                key={h.id}
-                type="button"
-                onClick={() => {
-                  setDraft(PULSE.statements.map(() => 0));
-                  setWho(h.id);
-                }}
-                className={`rounded-full border px-3 py-1.5 text-xs ${
-                  answered ? "border-brand-200 bg-brand-50 text-brand-700" : "border-ink-200 bg-white text-ink-500"
-                }`}
-              >
-                {answered ? "✓ " : ""}
-                {h.name || "(no name)"}
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-xs text-ink-500">
-          {p.n} of {hires(t).length} answered. Tap a name to answer (again).
-        </p>
-      </Card>
+    <Split
+      main={
+        <>
+          <Card>
+            <CardHead title="Team pulse" meta={`average of ${p.n} private answers · 1 to 5`} />
+            {p.n === 0 && <p className="text-[13px] text-muted">No answers yet. Pass the phone to each hire.</p>}
+            {p.n > 0 && (
+              <ul className="space-y-4">
+                {PULSE.statements.map((s, i) => {
+                  const low = i === p.lowest;
+                  const v = p.avgs[i];
+                  return (
+                    <li key={s.text}>
+                      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                        <span className={`text-[14px] ${low ? "font-semibold text-bad" : ""}`}>{s.text}</span>
+                        <span className={`num text-[15px] font-semibold ${low ? "text-bad" : ""}`}>{v.toFixed(1)}</span>
+                      </div>
+                      <div className="flex gap-1">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <span
+                            key={n}
+                            className={`h-2 flex-1 rounded-full ${v >= n - 0.25 ? (low ? "bg-bad" : v < 3 ? "bg-warn" : "bg-accent") : "bg-surface2 ring-1 ring-line"}`}
+                          />
+                        ))}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
 
-      <Card className="space-y-3">
-        <H2 sub={`Average of ${p.n} answers, 1–5`}>Results</H2>
-        {p.n === 0 && <p className="text-sm text-ink-500">No answers yet.</p>}
-        {p.n > 0 &&
-          PULSE.statements.map((s, i) => {
-            const low = i === p.lowest;
-            return (
-              <div key={s.text}>
-                <div className="mb-1 flex justify-between gap-2 text-[13px]">
-                  <span className={low ? "font-semibold text-bad-700" : "text-ink-700"}>{s.text}</span>
-                  <span className={`font-semibold ${low ? "text-bad-700" : "text-ink-700"}`}>{p.avgs[i].toFixed(1)}</span>
-                </div>
-                <div className="h-3 overflow-hidden rounded-full bg-ink-100">
-                  <div
-                    className={`h-full rounded-full ${low ? "bg-bad-500" : "bg-brand-500"}`}
-                    style={{ width: `${(p.avgs[i] / 5) * 100}%` }}
-                  />
+          {p.lowest >= 0 && (
+            <Card>
+              <div className="flex items-start gap-3">
+                <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-bad" />
+                <div>
+                  <p className="text-[15px] font-semibold">Lowest: “{PULSE.statements[p.lowest].text}”</p>
+                  <p className="mt-1 text-[14px] leading-snug text-muted">
+                    <b className="text-fg">Fix this week:</b> {PULSE.statements[p.lowest].fix}
+                  </p>
+                  <p className="mt-3 text-[12px] leading-snug text-faint">{PULSE.note}</p>
                 </div>
               </div>
-            );
-          })}
-        {p.lowest >= 0 && (
-          <Warn tone="rose" title={`Diagnosis: "${PULSE.statements[p.lowest].text}" is lowest`}>
-            <b>Fix:</b> {PULSE.statements[p.lowest].fix}
-          </Warn>
-        )}
-        <Warn tone="brand" title="Why this matters">
-          {PULSE.note}
-        </Warn>
-      </Card>
-
-      <NextBack go={go} step={4} nextLabel="Change plan" />
-    </>
+            </Card>
+          )}
+        </>
+      }
+      side={
+        who ? (
+          <Card>
+            <div className="mb-1 flex items-center gap-2 text-[12px] font-medium text-faint">
+              <Lock size={13} /> Private · only {nameOf(t, who)} should see this
+            </div>
+            <p className="mb-4 text-[17px] font-semibold tracking-[-0.01em]">{nameOf(t, who)}&apos;s pulse</p>
+            <div className="space-y-4">
+              {PULSE.statements.map((s, i) => (
+                <div key={s.text}>
+                  <p className="mb-1.5 text-[13px] font-medium">{s.text}</p>
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setDraft((d) => d.map((v, j) => (j === i ? n : v)))}
+                        className={`num h-9 flex-1 rounded-[10px] text-[13px] font-semibold transition ${
+                          draft[i] === n ? "bg-key text-keyfg" : "bg-surface2 text-muted ring-1 ring-line hover:text-fg"
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <p className="text-[11px] text-faint">{PULSE.scale}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="ghost" onClick={() => setWho(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  disabled={!draft.every((v) => v >= 1)}
+                  onClick={() => {
+                    set((x) => ({ ...x, pulse: { ...x.pulse, [who]: draft } }));
+                    setWho(null);
+                  }}
+                >
+                  Save & hand back
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ) : (
+          <Card>
+            <CardHead title="Pass the phone" meta={`${p.n} of ${hires(t).length} answered`} />
+            <p className="mb-3 text-[13px] leading-snug text-muted">Each hire answers 5 statements privately. Founders only see the averages.</p>
+            <ul className="divide-y divide-line">
+              {hires(t).map((h) => {
+                const answered = Array.isArray(t.pulse[h.id]);
+                return (
+                  <li key={h.id} className="flex items-center justify-between gap-2 py-2">
+                    <Person name={h.name} sub={h.title} />
+                    <button type="button" onClick={() => start(h.id)} className="shrink-0">
+                      {answered ? <Pill tone="good">Answered</Pill> : <Pill tone="accent">Answer</Pill>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        )
+      }
+    />
   );
 }
