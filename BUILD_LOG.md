@@ -1,78 +1,60 @@
-# FairCall · Build log
+# Outgrow · Build log
 
 **Team:** [first names]
-**Challenge:** E2 · Decisions without a process (MNG296)
-**App link:** [Vercel link, added at 1:30, final at 2:45]
+**Challenge:** E3 · From 5 to 25: Outgrowing the Founders (MNG296)
+**App link:** https://hackathon-roan-xi.vercel.app (landing page) · https://hackathon-roan-xi.vercel.app/app (the tool)
 **GitHub repository:** https://github.com/Faulkneris/hackathon
+
+---
+
+## What we built
+
+Outgrow is a management tool for start-ups growing from 5 to 25 people. At that size every new hire adds questions, decisions and approvals that land on the founders, so the founders become the bottleneck. Outgrow walks the founders through six short steps, each based on a model from the course, finds the problems in their team and suggests a fix they can apply with one click. At the end it puts every fix in order as a change plan they can paste into the team chat.
+
+It opens with an invented example start-up, **Loopa**: 3 founders (Mia, Jonas, Ava) and 9 hires, with a CEO working 62 hours a week. No login, no database, no API keys. Data stays in the browser tab and is never sent to a server.
 
 ---
 
 ## First prompt (copied exactly)
 
-> Build a Next.js (App Router, TypeScript, Tailwind) web app called FairCall in this repository folder. Keep the existing README.md untouched. Mobile-first, no login, no database: save everything in localStorage. No API keys anywhere.
->
-> User: a Gen Z founding team of 2–4 friends who decide everything in a group chat.
-> Problem: small decisions get argued again and again, big ones get rushed, and disagreement turns into conflict.
-> Mission: help them make big decisions together, fairly and on evidence, before disagreement becomes conflict.
-> Course model: Griffin, Fundamentals of Management, ch. 4 (our course MNG296, Topic 07). A step bar at the top labels every step with its course term.
->
-> Flow:
-> 1. Sort
->  a) Programmed vs nonprogrammed: reversible? recurring? cost? people affected? Small/recurring → "Programmed decision: set a rule, one owner decides", pick the owner, short record, done. Big and new → "Nonprogrammed decision", continue.
->  b) Decision condition: "How much do we know?" Certainty (we know the options and outcomes) / Risk (we can estimate probabilities) / Uncertainty (we don't know all options, risks or consequences). Certainty → decision matrix. Risk → matrix + expected value. Uncertainty → banner "Learn more first: run a small, cheap test before committing".
-> 2. Frame (rational model): decision name, founders (2–4 names), 3–5 criteria, at least 3 options. Fewer than 3 → warning "Narrow framing: add alternatives". Filter: each option gets Feasible / Affordable / Satisfactory checkboxes; any unticked option drops out.
-> 3. Four lenses (the course's framework):
->  - Information, "What do we know?": known facts + unknowns to check.
->  - Constraints, "What limits us?": deadline, budget, people available.
->  - Patterns, "How do we simplify?": checkboxes for the familiar option, the first number said, the majority view, gut under time pressure. Each ticked one shows a warning card.
->  - Framing, "How is it presented?": show the leading option worded as a loss and as a gain, and ask "Does it still win?"
-> 4. Blind round (nominal group technique + weighted decision matrix): pass the phone. Each founder in turn privately sets criteria weights (sum 100%), scores each option 1–5 with one line of evidence, and if Risk, enters the chance of strong outcome (%) and the outcome if strong / if weak (€). Earlier answers hidden.
-> 5. Reveal: first the screen "The leader speaks last", then:
->  - weighted ranking bar chart; if Risk, expected value per option: EV = p × strong + (1 − p) × weak
->  - disagreement map: label the biggest disagreement VALUES GAP (weights differ → "Agree priorities first") or FACTS GAP (similar weights, very different scores → "Check this fact: who, by when")
->  - warnings: near-identical scores → "Possible groupthink: the desire for consensus overwhelms the best decision (Janis)"; empty evidence → "Opinion, not evidence"
->  - devil's advocate: randomly assign one founder to argue against the leading option, with 3 questions
-> 6. Decision record: chosen option, why, facts to check (owner + date), stop rule ("We stop if … by …"), review date, Copy button for the group chat. A "Second-chance meeting" button asks: "Knowing what we know today, would we start this now?" If no → "Escalation of commitment: money already spent is a sunk cost."
->
-> Prefill one realistic example so every screen works in one click: 3 founders deciding "Hire our friend as CTO, a freelancer, or no-code for now?", condition Risk, already scored to show a FACTS GAP. Add "Start a new decision". Footer: "All data in this app is invented example data."
-> Keep it clean and simple. Build version 1 now, run the build to check for errors, then commit with the message "Version 1: FairCall decision flow" and push.
+We started on challenge E2 with an app called FairCall (commits `a626b1a`, `3c8b5cc`) and switched to E3 at 09:49 (commit `2e3527b`, "Switch to E3: Outgrow version 1").
 
-*(Log keeper: compare this with the first message in the build session and correct any difference. It must be word for word.)*
+> [paste the first Outgrow prompt here, word for word]
+
+*(Log keeper: copy this from the build session. It must be word for word.)*
 
 ---
 
 ## Three biggest changes we asked the AI for
 
-1. **Version 1: the full decision flow** (commit `a626b1a`, 09:31). Six steps, each labelled with its course term, plus a prefilled example so the app works in one click.
-2. **Repositioning: "Disagreement diagnosis" + Team Rulebook.** Other E2 teams were building chat, voting and task apps. To make FairCall clearly different, we made its main feature diagnosing *why* founders disagree (values, information, constraints, patterns, framing) and turning small recurring decisions into saved rules.
-3. **[fill in: e.g. the biggest fix after phone testing, or the polish before 2:45]**
+1. **Growth simulator as the first screen** (`1dc6017`, 10:06). A slider from 5 to 25 people shows the busiest founder's hours a week, and when each problem appears (two bosses, founder over 50 h, decisions queueing up, span of control). A toggle compares "Today" with "With Outgrow". This turned the app from a questionnaire into something that shows the problem before it happens.
+2. **Simplify: one problem, less text** (`f98da82`, `44da5aa`, `4822853`). We cut the app down to one problem, the founder bottleneck. Every step got a one-line guide ("N to fix" or "✓ done"), one-click fixes ("Hand off all", "Fix all"), and an Appearance menu (text size, colour presets, high contrast) plus a Simplify view with fewer fields and bigger controls.
+3. **Landing page** (`16e5d9e`, `d4e95d6`, `5b75cf6`). A scroll story at `/`: the team grows from 5 to 25, the founders turn red past 50 hours, then Outgrow rewires the team into one boss each with team leads. The tool moved to `/app`.
 
 ---
 
 ## What the AI got wrong, and how we fixed it
 
-- **It looked for a README that did not exist.** Our first prompt said "keep the existing README.md untouched", but the folder was empty. We told it to create a short README instead. *(Our mistake in the prompt, not the AI's, but it cost time.)*
-- **The code was not under version control.** The project was built in a folder that was not yet a Git repository. We created a public GitHub repository and asked the AI to connect the folder, commit and push.
-- **The "four lenses" in our first plan were wrong.** An AI assistant first guessed they were ethical lenses (utilitarian, rights, justice, care). We checked the course study guide (Topic 07, Part 3) and found the course's own four lenses: Information, Constraints, Patterns, Framing. We corrected the prompt before building. Lesson: check AI claims about course theory against the course material.
-- [add more as they happen: time, what went wrong, the prompt that fixed it]
+- **Course theory.** An AI assistant first guessed the wrong framework for a course model (the "four lenses" in the FairCall version). We checked the MNG296 study guide and corrected the prompt. Lesson: check every AI claim about course theory against the course material.
+- **The Key Result checker passed bad goals and failed good ones.** It counted words like "Decrease", "marketing" or "Junior" and decimals like 4.5 as dates. We rewrote the date check so a Key Result needs a real number and a real date (`4e5d05a`).
+- **The org chart hid people.** Hires who reported to a team lead instead of a founder did not appear anywhere. We made the chart show each person's own reports under them, and listed hires with no manager in a separate box (`4e5d05a`).
+- **The step guides said "done" too early.** A step showed ✓ while a hire still had no manager or no goal at all. We made each count include every open problem (`5c70007`).
+- **The change plan forgot fixes once they were applied.** After "Hand off" or a leadership style switch, the step disappeared from the plan. We kept them in the plan, written as actions for the team ("Hand over … to …; … decides it from now on") (`d346aae`).
+- **Phone problems found in our own testing.** iPhones zoomed in when typing, some screens scrolled sideways, buttons were too small to tap, the Appearance menu opened half off the screen, and labels on the landing page overlapped (`1404ba4`, `71bae64`).
 
 ---
 
-## The course model inside our app, and where the user sees it
-
-Source: Griffin, *Fundamentals of Management*, ch. 4; MNG296 Topic 07.
+## The course models inside our app, and where the user sees them
 
 | Where in the app | Course model | What the user sees and does |
 |---|---|---|
-| Step 1 · Sort | Programmed vs nonprogrammed decisions | Answers 4 questions. Small, recurring decisions become a rule with one owner (saved in the Team Rulebook). Big, new ones go through the full process. |
-| Step 1 · Sort | Certainty, risk, uncertainty | Picks how much the team knows. Certainty → decision matrix; risk → expected value; uncertainty → "Learn more first: run a small test". |
-| Step 2 · Frame | Rational decision-making model; filter: feasible, affordable, satisfactory | Lists at least 3 options (warning for narrow framing). Options that fail the filter drop out. |
-| Step 3 · Lenses | The four-lens framework: Information, Constraints, Patterns, Framing | Lists what is known and unknown, the real limits, ticks mental shortcuts, and sees the leading option worded as a gain and as a loss. |
-| Step 4 · Blind round | Nominal group technique; weighted decision matrix; expected value | Each founder scores alone ("pass the phone"), so no one anchors the others. EV = p × strong + (1 − p) × weak. |
-| Step 5 · Disagreement diagnosis | Four lenses + groupthink (Janis) + devil's advocate + "the leader speaks last" | Sees *why* the team disagrees (values, information or constraints gap; patterns warning; framing check), a groupthink warning, and a randomly chosen devil's advocate. |
-| Step 6 · Record | Escalation of commitment; second-chance meeting | Sets a stop rule and review date. The second-chance meeting asks: "Knowing what we know today, would we start this now?" |
-
-**Why the model should work:** groups make better, more accepted decisions than individuals, but risk dominance, compromise and groupthink (Griffin, Table 4.2). FairCall keeps the benefits (more information, more alternatives) and blocks the risks with private scoring, a devil's advocate and a diagnosis that keeps conflict about the task, not the person.
+| The problem (first screen) | Growth of the organisation | Drags team size from 5 to 25 and sees the busiest founder's hours pass the 50 h limit, then compares "With Outgrow". |
+| Step 1 · Team | Fayol: unity of command, scalar chain, span of control | Org chart. Anyone with two bosses is red; the user keeps one manager. Founders with more than 5 reports are flagged. |
+| Step 2 · Hand off | Fayol: division of work; authority = responsibility | Lists every task the founders still do. The user hands tasks to hires, and the hire decides them from then on. Founder hours drop under 50. |
+| Step 3 · Goals | OKRs | One objective per hire. Every Key Result must have a number and a date, or it is marked "not measurable". |
+| Step 4 · Leadership | Situational leadership (Hersey & Blanchard) | Rates each hire's competence and commitment, shows the development level (D1–D4) and the style they need (S1–S4), and switches style in one click. |
+| Step 5 · Pulse | Hawthorne studies → psychological safety | Pass the phone: each hire answers 5 questions privately. The founders see only the team averages and the lowest score. |
+| Step 6 · Change plan | Lewin (unfreeze, change, refreeze), Kotter's 8 steps, ADKAR | Every fix from steps 1–5, in Lewin's order and labelled with Kotter's step. ADKAR shows who is not on board yet and where they are stuck. Copy button for the team chat. |
 
 ---
 
@@ -80,8 +62,8 @@ Source: Griffin, *Fundamentals of Management*, ch. 4; MNG296 Topic 07.
 
 | Tool | What for | What we checked | What we changed |
 |---|---|---|---|
-| Claude Code (Anthropic) | Wrote all app code from our prompts; ran builds; committed to GitHub | Clicked through every step on a laptop and a phone; checked the calculations (weighted scores, expected value) by hand on the example | [fill in] |
-| Claude (chat) | Planning, prompt drafting, mapping course theory to screens | Every theory term against the MNG296 Topic 07 study guide | Corrected the four lenses after checking the course |
-| Vercel | Hosting the public link | Opens logged out in a private window on a phone | — |
+| Claude Code (Anthropic) | Wrote the app code from our prompts; ran builds; committed and pushed to GitHub | Clicked through every screen on a laptop and in phone-sized windows; checked the numbers against the app's growth model | Cut the app down to one problem (founder bottleneck); fixed the bugs listed above |
+| Claude (chat) | Planning and matching course models to screens | Every theory term against the MNG296 course material | Corrected theory mistakes before building |
+| Vercel | Hosting the public link | Opens logged out in a private window | — |
 
-All data in the app is invented example data. No real personal data, no API keys, no passwords in the code or repository.
+All data in the app is invented example data (Loopa and its team). No real personal data, no API keys, no passwords in the code or repository.
