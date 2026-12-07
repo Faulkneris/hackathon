@@ -4,9 +4,9 @@ import { useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { founders, hires, nameOf, uid } from "@/lib/calc";
 import type { Person as P, StepProps } from "@/lib/types";
-import { Avatar, Button, Card, CardHead, Label, Person, Split, Text, focusDetail } from "../ui";
+import { Avatar, Button, Card, CardHead, Details, Label, Person, Split, Text, focusDetail } from "../ui";
 
-export function TeamStep({ t, set }: StepProps) {
+export function TeamStep({ t, set, simple }: StepProps) {
   const firstIssue = hires(t).find((h) => h.reportsTo.length > 1)?.id ?? t.people[0]?.id ?? "";
   const [sel, setSelRaw] = useState(firstIssue);
   const setSel = (id: string) => {
@@ -41,7 +41,11 @@ export function TeamStep({ t, set }: StepProps) {
           title: founder ? "Co-founder" : "",
           start: new Date().toISOString().slice(0, 10),
           founder,
-          reportsTo: founder ? [] : founders(x).slice(0, 1).map((f) => f.id),
+          reportsTo: founder
+            ? []
+            : founders(x)
+                .slice(0, 1)
+                .map((f) => f.id),
           hours: founder ? 50 : undefined,
         },
       ],
@@ -63,7 +67,9 @@ export function TeamStep({ t, set }: StepProps) {
           <div key={h.id}>
             <button type="button" onClick={() => setSel(h.id)} className="flex w-full items-center gap-2 text-left">
               <Avatar name={h.name} size={22} ring={h.reportsTo.length > 1 ? "bad" : undefined} />
-              <span className={`truncate text-[13px] ${h.reportsTo.length > 1 ? "font-medium text-bad" : "text-muted"}`}>{h.name || "(no name)"}</span>
+              <span className={`truncate text-[length:calc(13px*var(--fs))] ${h.reportsTo.length > 1 ? "font-medium text-bad" : "text-muted"}`}>
+                {h.name || "(no name)"}
+              </span>
             </button>
             {sub.length > 0 && <div className="ml-[10px] mt-1.5 space-y-1.5 border-l border-line pl-3">{sub}</div>}
           </div>
@@ -73,18 +79,24 @@ export function TeamStep({ t, set }: StepProps) {
   return (
     <Split
       focus={sel}
+      simple={simple}
       main={
         <>
           <Card>
-            <CardHead title="Org chart" meta={two.length ? `${two.length} with two bosses` : "one boss each"} right={
-                <div className="flex gap-1.5">
-                  <Button variant="ghost" className="!h-8 !px-2.5" onClick={() => add(true)}>
-                    <Plus size={14} /> Founder
-                  </Button>
-                  <Button variant="ghost" className="!h-8 !px-2.5" onClick={() => add(false)}>
-                    <Plus size={14} /> Hire
-                  </Button>
-                </div>
+            <CardHead
+              title="Org chart"
+              meta={two.length ? `${two.length} with two bosses` : "one boss each"}
+              right={
+                !simple && (
+                  <div className="flex gap-1.5">
+                    <Button variant="ghost" className="!h-8 !px-2.5" onClick={() => add(true)}>
+                      <Plus size={14} /> Founder
+                    </Button>
+                    <Button variant="ghost" className="!h-8 !px-2.5" onClick={() => add(false)}>
+                      <Plus size={14} /> Hire
+                    </Button>
+                  </div>
+                )
               }
             />
             <div className="grid gap-3 sm:grid-cols-3">
@@ -97,7 +109,7 @@ export function TeamStep({ t, set }: StepProps) {
                     </button>
                     <div className="ml-4 mt-2 space-y-1.5 border-l border-line pl-4 pt-1">
                       {tree(f.id, [])}
-                      {!team.length && <p className="text-[12px] text-faint">No reports yet</p>}
+                      {!team.length && <p className="text-[length:calc(12px*var(--fs))] text-faint">No reports yet</p>}
                     </div>
                   </div>
                 );
@@ -105,10 +117,15 @@ export function TeamStep({ t, set }: StepProps) {
             </div>
             {noBoss.length > 0 && (
               <div className="mt-3 rounded-[14px] bg-warnsoft p-3 ring-1 ring-line">
-                <p className="text-[13px] font-medium text-warn">No manager yet · pick who they report to</p>
+                <p className="text-[length:calc(13px*var(--fs))] font-medium text-warn">No manager yet · pick who they report to</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {noBoss.map((h) => (
-                    <button key={h.id} type="button" onClick={() => setSel(h.id)} className="flex h-7 items-center gap-1.5 rounded-full bg-surface pl-1 pr-2.5 text-[12px] font-medium ring-1 ring-line">
+                    <button
+                      key={h.id}
+                      type="button"
+                      onClick={() => setSel(h.id)}
+                      className="flex h-7 items-center gap-1.5 rounded-full bg-surface pl-1 pr-2.5 text-[length:calc(12px*var(--fs))] font-medium ring-1 ring-line"
+                    >
                       <Avatar name={h.name} size={20} />
                       {h.name || "(no name)"}
                     </button>
@@ -117,7 +134,6 @@ export function TeamStep({ t, set }: StepProps) {
               </div>
             )}
           </Card>
-
         </>
       }
       side={
@@ -126,23 +142,32 @@ export function TeamStep({ t, set }: StepProps) {
             <Card>
               <div className="mb-4 flex items-start justify-between">
                 <Person name={p.name} sub={p.founder ? "Founder" : "Hire"} size={40} ring={p.reportsTo.length > 1 ? "bad" : undefined} />
-                <button type="button" aria-label="Remove person" onClick={() => remove(p.id)} className="rounded-lg p-1.5 text-faint hover:bg-badsoft hover:text-bad">
-                  <Trash2 size={15} />
-                </button>
+                {!simple && (
+                  <button
+                    type="button"
+                    aria-label="Remove person"
+                    onClick={() => remove(p.id)}
+                    className="rounded-lg p-1.5 text-faint hover:bg-badsoft hover:text-bad"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                )}
               </div>
               <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <Text label="Name" value={p.name} onChange={(v) => update(p.id, { name: v })} placeholder="First name" />
-                  <Text label="Start date" type="date" value={p.start} onChange={(v) => update(p.id, { start: v })} />
-                </div>
-                <Text label="Job title" value={p.title} onChange={(v) => update(p.id, { title: v })} placeholder="e.g. Designer" />
-                {p.founder && (
-                  <Text
-                    label="Hours worked per week (before hand-offs)"
-                    type="number"
-                    value={p.hours ?? ""}
-                    onChange={(v) => update(p.id, { hours: v === "" ? undefined : Number(v) })}
-                  />
+                <Text label="Name" value={p.name} onChange={(v) => update(p.id, { name: v })} placeholder="First name" />
+                {!simple && (
+                  <>
+                    <Text label="Start date" type="date" value={p.start} onChange={(v) => update(p.id, { start: v })} />
+                    <Text label="Job title" value={p.title} onChange={(v) => update(p.id, { title: v })} placeholder="e.g. Designer" />
+                    {p.founder && (
+                      <Text
+                        label="Hours worked per week (before hand-offs)"
+                        type="number"
+                        value={p.hours ?? ""}
+                        onChange={(v) => update(p.id, { hours: v === "" ? undefined : Number(v) })}
+                      />
+                    )}
+                  </>
                 )}
                 {!p.founder && (
                   <div>
@@ -157,7 +182,7 @@ export function TeamStep({ t, set }: StepProps) {
                               key={o.id}
                               type="button"
                               onClick={() => update(p.id, { reportsTo: on ? p.reportsTo.filter((r) => r !== o.id) : [...p.reportsTo, o.id] })}
-                              className={`flex h-7 items-center gap-1.5 rounded-full pl-1 pr-2.5 text-[12px] font-medium transition ${
+                              className={`flex h-7 items-center gap-1.5 rounded-full pl-1 pr-2.5 text-[length:calc(12px*var(--fs))] font-medium transition ${
                                 on ? "bg-key text-keyfg" : "bg-surface2 text-muted ring-1 ring-line hover:text-fg"
                               }`}
                             >
@@ -168,7 +193,7 @@ export function TeamStep({ t, set }: StepProps) {
                         })}
                     </div>
                     {p.reportsTo.length > 1 && (
-                      <div className="mt-3 rounded-[12px] bg-badsoft px-3 py-2.5 text-[13px] leading-snug text-bad">
+                      <div className="mt-3 rounded-[12px] bg-badsoft px-3 py-2.5 text-[length:calc(13px*var(--fs))] leading-snug text-bad">
                         <b>Two bosses.</b> Keep one:
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {p.reportsTo.map((id) => (
@@ -181,12 +206,49 @@ export function TeamStep({ t, set }: StepProps) {
                     )}
                   </div>
                 )}
+                {simple && (
+                  <Details label="more fields">
+                    <div className="space-y-3">
+                      <Text label="Start date" type="date" value={p.start} onChange={(v) => update(p.id, { start: v })} />
+                      <Text label="Job title" value={p.title} onChange={(v) => update(p.id, { title: v })} placeholder="e.g. Designer" />
+                      {p.founder && (
+                        <Text
+                          label="Hours worked per week (before hand-offs)"
+                          type="number"
+                          value={p.hours ?? ""}
+                          onChange={(v) => update(p.id, { hours: v === "" ? undefined : Number(v) })}
+                        />
+                      )}
+                      <Button variant="danger" className="w-full" onClick={() => remove(p.id)}>
+                        <Trash2 size={15} /> Remove {p.name || "person"}
+                      </Button>
+                    </div>
+                  </Details>
+                )}
               </div>
             </Card>
           )}
-          <Card>
-            <Text label="Start-up name" value={t.company} onChange={(v) => set((x) => ({ ...x, company: v }))} placeholder="e.g. Loopa" />
-          </Card>
+          {simple ? (
+            <Details label="add people and company name">
+              <Card>
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button variant="ghost" onClick={() => add(true)}>
+                      <Plus size={14} /> Founder
+                    </Button>
+                    <Button variant="ghost" onClick={() => add(false)}>
+                      <Plus size={14} /> Hire
+                    </Button>
+                  </div>
+                  <Text label="Start-up name" value={t.company} onChange={(v) => set((x) => ({ ...x, company: v }))} placeholder="e.g. Loopa" />
+                </div>
+              </Card>
+            </Details>
+          ) : (
+            <Card>
+              <Text label="Start-up name" value={t.company} onChange={(v) => set((x) => ({ ...x, company: v }))} placeholder="e.g. Loopa" />
+            </Card>
+          )}
         </>
       }
     />

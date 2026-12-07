@@ -5,9 +5,9 @@ import { Plus, X } from "lucide-react";
 import { hires, isMeasurable, nameOf, roleOf, roleText } from "@/lib/calc";
 import { OKR } from "@/lib/theory";
 import type { RoleCard, StepProps } from "@/lib/types";
-import { AvatarStack, Card, CardHead, CopyButton, Label, Person, Pill, Select, Split, Text, focusDetail, inputCls } from "../ui";
+import { AvatarStack, Card, CardHead, CopyButton, Details, Label, Person, Pill, Select, Split, Text, focusDetail, inputCls } from "../ui";
 
-export function RolesStep({ t, set }: StepProps) {
+export function RolesStep({ t, set, simple }: StepProps) {
   const hs = hires(t);
   const badOf = (id: string) => roleOf(t, id).krs.filter((k) => k.trim() && !isMeasurable(k)).length;
   const [sel, setSel] = useState(hs.find((h) => badOf(h.id))?.id ?? hs[0]?.id ?? "");
@@ -16,12 +16,22 @@ export function RolesStep({ t, set }: StepProps) {
 
   if (!hs.length) return <Card>Add hires in step 1 first.</Card>;
   const r = roleOf(t, h.id);
+  const extra1 = (
+    <>
+      <Text label={OKR.owns} value={r.owns} onChange={(v) => upd(h.id, { owns: v })} />
+      <Text label={OKR.decides} value={r.decides} onChange={(v) => upd(h.id, { decides: v })} />
+    </>
+  );
+  const extra2 = (
+    <Select label={OKR.rhythm} value={r.rhythm} onChange={(v) => upd(h.id, { rhythm: v })} options={OKR.rhythms.map((x) => ({ value: x, label: x }))} />
+  );
 
   return (
     <Split
       focus={sel}
+      simple={simple}
       main={
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className={`grid gap-3 ${simple ? "" : "sm:grid-cols-2"}`}>
           {hs.map((x) => {
             const rc = roleOf(t, x.id);
             const bad = badOf(x.id);
@@ -40,8 +50,10 @@ export function RolesStep({ t, set }: StepProps) {
                   <Person name={x.name} sub={x.title} />
                   {!rc.objective ? <Pill tone="warn">No goal</Pill> : bad ? <Pill tone="warn">{bad} not measurable</Pill> : <Pill tone="good">Clear</Pill>}
                 </div>
-                <p className="mt-3 line-clamp-2 text-[13px] font-medium leading-snug">{rc.objective || <span className="text-faint">No objective yet</span>}</p>
-                <div className="mt-3 flex items-center justify-between text-[12px] text-faint">
+                <p className="mt-3 line-clamp-2 text-[length:calc(13px*var(--fs))] font-medium leading-snug">
+                  {rc.objective || <span className="text-faint">No objective yet</span>}
+                </p>
+                <div className="mt-3 flex items-center justify-between text-[length:calc(12px*var(--fs))] text-faint">
                   <span>
                     {filled} Key Result{filled === 1 ? "" : "s"} · {rc.rhythm}
                   </span>
@@ -56,11 +68,10 @@ export function RolesStep({ t, set }: StepProps) {
         <Card>
           <div className="mb-4 flex items-start justify-between gap-2">
             <Person name={h.name} sub={`${h.title} · reports to ${h.reportsTo.map((id) => nameOf(t, id)).join(", ") || "—"}`} size={40} />
-            <CopyButton text={roleText(t, h)} label="Copy" />
+            {!simple && <CopyButton text={roleText(t, h)} label="Copy" />}
           </div>
           <div className="space-y-3">
-            <Text label={OKR.owns} value={r.owns} onChange={(v) => upd(h.id, { owns: v })} />
-            <Text label={OKR.decides} value={r.decides} onChange={(v) => upd(h.id, { decides: v })} />
+            {!simple && extra1}
             <Text label={OKR.objective} value={r.objective} onChange={(v) => upd(h.id, { objective: v })} placeholder="Where do you want to be?" />
             <div>
               <Label>Key Results · a number and a date</Label>
@@ -77,23 +88,41 @@ export function RolesStep({ t, set }: StepProps) {
                           onChange={(e) => upd(h.id, { krs: r.krs.map((y, j) => (j === i ? e.target.value : y)) })}
                         />
                         {r.krs.length > 1 && (
-                          <button type="button" aria-label="Remove Key Result" onClick={() => upd(h.id, { krs: r.krs.filter((_, j) => j !== i) })} className="p-1 text-faint hover:text-bad">
+                          <button
+                            type="button"
+                            aria-label="Remove Key Result"
+                            onClick={() => upd(h.id, { krs: r.krs.filter((_, j) => j !== i) })}
+                            className="p-1 text-faint hover:text-bad"
+                          >
                             <X size={15} />
                           </button>
                         )}
                       </div>
-                      {bad && <p className="mt-1 text-[12px] font-medium text-warn">Not measurable: add a number and a date.</p>}
+                      {bad && <p className="mt-1 text-[length:calc(12px*var(--fs))] font-medium text-warn">Not measurable: add a number and a date.</p>}
                     </div>
                   );
                 })}
                 {r.krs.length < 3 && (
-                  <button type="button" onClick={() => upd(h.id, { krs: [...r.krs, ""] })} className="flex items-center gap-1 text-[13px] font-medium text-accentfg">
+                  <button
+                    type="button"
+                    onClick={() => upd(h.id, { krs: [...r.krs, ""] })}
+                    className="flex items-center gap-1 text-[length:calc(13px*var(--fs))] font-medium text-accentfg"
+                  >
                     <Plus size={14} /> Key Result
                   </button>
                 )}
               </div>
             </div>
-            <Select label={OKR.rhythm} value={r.rhythm} onChange={(v) => upd(h.id, { rhythm: v })} options={OKR.rhythms.map((x) => ({ value: x, label: x }))} />
+            {!simple && extra2}
+            {simple && (
+              <Details label="more fields">
+                <div className="space-y-3">
+                  {extra1}
+                  {extra2}
+                  <CopyButton text={roleText(t, h)} label="Copy role card" />
+                </div>
+              </Details>
+            )}
           </div>
         </Card>
       }

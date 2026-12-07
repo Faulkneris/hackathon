@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-const themeScript = `try{var t=localStorage.getItem("outgrow-theme");if(t!=="light")document.documentElement.classList.add("dark")}catch(e){document.documentElement.classList.add("dark")}`;
+const themeScript = `var d=document.documentElement;try{if(localStorage.getItem("outgrow-theme")!=="light")d.classList.add("dark");var a=JSON.parse(localStorage.getItem("outgrow-appearance")||"{}");if(a.theme&&a.theme!=="default")d.setAttribute("data-theme",a.theme);if(a.fs)d.style.setProperty("--fs",String(a.fs))}catch(e){d.classList.add("dark")}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

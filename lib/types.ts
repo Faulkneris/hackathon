@@ -48,4 +48,5 @@ export interface StepProps {
   t: Team;
   set: (fn: (t: Team) => Team) => void;
   go: (step: number) => void;
+  simple?: boolean; // Simplify view: fewer things, bigger controls
 }

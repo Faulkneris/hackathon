@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+  --fs: 1;
+}
+
 :root {
   /* Cortex (design-engine) neutral kit: greys carry the UI, colour only means something */
   --bg: 244 244 244;
@@ -51,8 +55,68 @@
   color-scheme: dark;
 }
 
+/* ---------- Colour presets (Appearance menu) ---------- */
+html[data-theme="warm"] {
+  --bg: 250 244 224; --surface: 255 252 240; --surface2: 248 240 212; --line: 230 216 176;
+  --fg: 38 30 8; --muted: 92 78 42; --faint: 124 108 70;
+  --accent: 176 118 0; --accentsoft: 252 238 196; --accentfg: 132 88 0;
+  --key: 38 30 8; --keyfg: 255 248 220; --stage: #faf4e0; color-scheme: light;
+}
+html.dark[data-theme="warm"] {
+  --bg: 18 15 6; --surface: 28 24 10; --surface2: 38 33 15; --line: 64 55 26;
+  --fg: 250 240 206; --muted: 204 190 144; --faint: 158 144 104;
+  --accent: 250 200 60; --accentsoft: 52 42 12; --accentfg: 252 212 96;
+  --key: 250 214 110; --keyfg: 20 16 4; --stage: #120f06; color-scheme: dark;
+}
+html[data-theme="blue"] {
+  --bg: 234 242 252; --surface: 248 251 255; --surface2: 230 238 250; --line: 206 222 242;
+  --fg: 16 30 54; --muted: 66 86 118; --faint: 104 124 152;
+  --accent: 44 104 208; --accentsoft: 220 233 252; --accentfg: 32 86 186;
+  --key: 22 50 98; --keyfg: 255 255 255; --stage: #eaf2fc; color-scheme: light;
+}
+html.dark[data-theme="blue"] {
+  --bg: 8 14 26; --surface: 14 22 38; --surface2: 20 31 52; --line: 36 50 78;
+  --fg: 226 236 250; --muted: 162 180 206; --faint: 116 134 162;
+  --accent: 110 160 255; --accentsoft: 22 36 68; --accentfg: 150 190 255;
+  --key: 204 222 255; --keyfg: 10 18 34; --stage: #080e1a; color-scheme: dark;
+}
+html[data-theme="hc"] {
+  --bg: 0 0 0; --surface: 0 0 0; --surface2: 14 14 14; --line: 190 190 190;
+  --fg: 255 255 255; --muted: 255 255 255; --faint: 255 222 0;
+  --accent: 255 222 0; --accentsoft: 44 38 0; --accentfg: 255 222 0;
+  --bad: 255 128 116; --badsoft: 52 0 0; --warn: 255 200 0; --warnsoft: 44 32 0;
+  --good: 96 255 168; --goodsoft: 0 40 18;
+  --key: 255 222 0; --keyfg: 0 0 0; --stage: #000; color-scheme: dark;
+}
+
 html {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Keyboard focus is always visible */
+:focus-visible {
+  outline: 3px solid rgb(var(--accent));
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-offset: 0;
+}
+
+/* ---------- Simplify mode: bigger controls ---------- */
+.simple .btn {
+  height: auto !important;
+  min-height: 46px;
+  padding-left: 18px !important;
+  padding-right: 18px !important;
+  font-size: calc(15px * var(--fs)) !important;
+}
+.simple .field {
+  height: auto;
+  min-height: 46px;
+  font-size: calc(16px * var(--fs));
 }
 
 body {
