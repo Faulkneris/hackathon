@@ -19,7 +19,7 @@ export function StructureStep({ t, set, go }: StepProps) {
         <H2 sub="Founders list the tasks they still do every week. Fayol's principles show where the structure breaks.">
           What do founders still do?
         </H2>
-        <ul className="space-y-1 text-[13px] text-slate-600">
+        <ul className="space-y-1 text-[13px] text-ink-500">
           <li>
             <b>{FAYOL.divisionOfWork.principle}:</b> {FAYOL.divisionOfWork.explain}
           </li>
@@ -39,7 +39,7 @@ export function StructureStep({ t, set, go }: StepProps) {
             <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="font-semibold">{f.name || "(no name)"}</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-500">
                   {f.title} · tasks listed: {l.taskHours} h
                 </p>
               </div>
@@ -55,7 +55,7 @@ export function StructureStep({ t, set, go }: StepProps) {
             </div>
 
             {l.tasks.map((k) => (
-              <div key={k.id} className="space-y-2 rounded-xl border border-slate-200 p-3">
+              <div key={k.id} className="space-y-2 rounded-xl border border-ink-200 p-3">
                 <div className="flex gap-2">
                   <Text className="flex-1" label="Task" value={k.task} onChange={(v) => upd(k.id, { task: v })} />
                   <Text className="w-20" label="h/week" type="number" value={k.hours} onChange={(v) => upd(k.id, { hours: Number(v) || 0 })} />
@@ -84,7 +84,7 @@ export function StructureStep({ t, set, go }: StepProps) {
                 )}
                 <button
                   type="button"
-                  className="text-xs text-rose-600"
+                  className="text-xs text-bad-600"
                   onClick={() => set((x) => ({ ...x, tasks: x.tasks.filter((y) => y.id !== k.id) }))}
                 >
                   Remove task

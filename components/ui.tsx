@@ -3,14 +3,14 @@
 import { useState, type ReactNode } from "react";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>{children}</section>;
+  return <section className={`rounded-2xl bg-white p-4 shadow-card sm:p-5 ${className}`}>{children}</section>;
 }
 
 export function H2({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return (
     <div className="mb-3">
-      <h2 className="text-lg font-semibold text-slate-900">{children}</h2>
-      {sub && <p className="text-sm text-slate-500">{sub}</p>}
+      <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink-900">{children}</h2>
+      {sub && <p className="mt-0.5 text-[13px] leading-snug text-ink-500">{sub}</p>}
     </div>
   );
 }
@@ -29,16 +29,16 @@ export function Button({
   className?: string;
 }) {
   const styles = {
-    primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-300",
-    ghost: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:text-slate-300",
-    danger: "border border-rose-200 bg-white text-rose-600 hover:bg-rose-50",
+    primary: "bg-ink-900 text-white shadow-key hover:bg-ink-700 disabled:bg-ink-300 disabled:shadow-none",
+    ghost: "bg-white text-ink-900 shadow-keylight hover:bg-ink-50 disabled:text-ink-300",
+    danger: "bg-white text-bad-600 shadow-keylight hover:bg-bad-50",
   }[variant];
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-xl px-4 py-2.5 text-sm font-medium transition ${styles} ${className}`}
+      className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] px-3.5 text-[13px] font-medium transition-colors active:translate-y-px ${styles} ${className}`}
     >
       {children}
     </button>
@@ -46,11 +46,11 @@ export function Button({
 }
 
 export function Label({ children }: { children: ReactNode }) {
-  return <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">{children}</span>;
+  return <span className="mb-1.5 block text-[12px] font-medium text-ink-500">{children}</span>;
 }
 
 export const inputCls =
-  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+  "h-9 w-full rounded-[10px] bg-white px-3 text-[14px] text-ink-900 shadow-keylight outline-none transition-shadow placeholder:text-ink-300 focus:shadow-[0_0_0_1px_#13884F,0_0_0_4px_rgba(31,164,99,0.15)]";
 
 export function Text({
   label,
@@ -89,7 +89,7 @@ export function Select({
   return (
     <label className="block">
       {label && <Label>{label}</Label>}
-      <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className={`${inputCls} appearance-none bg-[length:16px] bg-[right_10px_center] bg-no-repeat pr-8`} style={{ backgroundImage: CHEVRON }} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -99,6 +99,9 @@ export function Select({
     </label>
   );
 }
+
+const CHEVRON =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5' stroke='%238A8F99' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";
 
 export function Segmented<T extends string>({
   value,
@@ -110,14 +113,14 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
 }) {
   return (
-    <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
+    <div className="flex gap-0.5 rounded-[11px] bg-ink-100 p-[3px]">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-medium ${
-            value === o.value ? "bg-white text-brand-700 shadow-sm" : "text-slate-500"
+          className={`h-8 flex-1 rounded-lg px-2.5 text-[13px] font-medium transition-colors ${
+            value === o.value ? "bg-white text-ink-900 shadow-keylight" : "text-ink-500 hover:text-ink-900"
           }`}
         >
           {o.label}
@@ -129,16 +132,44 @@ export function Segmented<T extends string>({
 
 export function Warn({ title, children, tone = "amber" }: { title: string; children?: ReactNode; tone?: "amber" | "rose" | "green" | "brand" }) {
   const t = {
-    amber: "border-amber-200 bg-amber-50 text-amber-900",
-    rose: "border-rose-200 bg-rose-50 text-rose-900",
-    green: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    brand: "border-brand-100 bg-brand-50 text-brand-700",
+    amber: { box: "bg-warn-50", dot: "bg-warn-500", text: "text-ink-900" },
+    rose: { box: "bg-bad-50", dot: "bg-bad-500", text: "text-ink-900" },
+    green: { box: "bg-brand-50", dot: "bg-brand-500", text: "text-ink-900" },
+    brand: { box: "bg-ink-50", dot: "bg-ink-400", text: "text-ink-900" },
   }[tone];
   return (
-    <div className={`rounded-xl border px-3 py-2 text-sm ${t}`}>
-      <p className="font-semibold">{title}</p>
-      {children && <div className="mt-0.5 text-[13px] leading-snug opacity-90">{children}</div>}
+    <div className={`flex gap-2.5 rounded-xl px-3 py-2.5 text-[13px] ${t.box} ${t.text}`}>
+      <span className={`mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full ${t.dot}`} />
+      <div className="min-w-0">
+        <p className="font-medium">{title}</p>
+        {children && <div className="mt-0.5 leading-snug text-ink-700">{children}</div>}
+      </div>
     </div>
+  );
+}
+
+export function Tag({ children, tone = "ink" }: { children: ReactNode; tone?: "ink" | "brand" | "bad" | "warn" }) {
+  const c = {
+    ink: "bg-ink-100 text-ink-700",
+    brand: "bg-brand-50 text-brand-700",
+    bad: "bg-bad-50 text-bad-700",
+    warn: "bg-warn-50 text-warn-700",
+  }[tone];
+  return <span className={`inline-flex h-5 items-center whitespace-nowrap rounded-md px-1.5 text-[11px] font-medium ${c}`}>{children}</span>;
+}
+
+const AV = ["#F2D9C8", "#CFE3F7", "#DCEFD9", "#EEDCF5", "#F7E7B5", "#D6E2E9", "#F4D2D8", "#D9D7F5"];
+export function Avatar({ name, size = 28, ring }: { name: string; size?: number; ring?: "bad" | "brand" }) {
+  const i = [...(name || "?")].reduce((s, c) => s + c.charCodeAt(0), 0) % AV.length;
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-ink-700 ${
+        ring === "bad" ? "ring-2 ring-bad-500 ring-offset-2 ring-offset-white" : ring === "brand" ? "ring-2 ring-brand-500 ring-offset-2 ring-offset-white" : ""
+      }`}
+      style={{ width: size, height: size, background: AV[i], fontSize: size * 0.4 }}
+    >
+      {(name || "?").slice(0, 1).toUpperCase()}
+    </span>
   );
 }
 
@@ -147,7 +178,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
   return (
     <Button
       variant="ghost"
-      className="!px-3 !py-1.5 text-xs"
+      className="!h-8 !px-3 text-xs"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
@@ -171,13 +202,9 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
 export function NextBack({ go, step, nextLabel }: { go: (s: number) => void; step: number; nextLabel?: string }) {
   return (
     <div className="flex justify-between gap-2 pt-2">
-      {step > 0 ? (
-        <Button variant="ghost" onClick={() => go(step - 1)}>
-          ← Back
-        </Button>
-      ) : (
-        <span />
-      )}
+      <Button variant="ghost" onClick={() => go(step - 1)}>
+        ← Back
+      </Button>
       {nextLabel && <Button onClick={() => go(step + 1)}>{nextLabel} →</Button>}
     </div>
   );

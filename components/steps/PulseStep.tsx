@@ -18,7 +18,7 @@ export function PulseStep({ t, set, go }: StepProps) {
         <H2 sub={`Only ${nameOf(t, who)} should see this screen. Answers stay anonymous in the averages.`}>
           Private pulse · {nameOf(t, who)}
         </H2>
-        <p className="text-xs text-slate-500">{PULSE.scale}</p>
+        <p className="text-xs text-ink-500">{PULSE.scale}</p>
         {PULSE.statements.map((s, i) => (
           <div key={s.text}>
             <p className="mb-1.5 text-sm font-medium">{s.text}</p>
@@ -29,7 +29,7 @@ export function PulseStep({ t, set, go }: StepProps) {
                   type="button"
                   onClick={() => setDraft((d) => d.map((v, j) => (j === i ? n : v)))}
                   className={`h-10 flex-1 rounded-lg border text-sm font-semibold ${
-                    draft[i] === n ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-600"
+                    draft[i] === n ? "border-brand-600 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-500"
                   }`}
                 >
                   {n}
@@ -72,7 +72,7 @@ export function PulseStep({ t, set, go }: StepProps) {
                   setWho(h.id);
                 }}
                 className={`rounded-full border px-3 py-1.5 text-xs ${
-                  answered ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-300 bg-white text-slate-600"
+                  answered ? "border-brand-200 bg-brand-50 text-brand-700" : "border-ink-200 bg-white text-ink-500"
                 }`}
               >
                 {answered ? "✓ " : ""}
@@ -81,26 +81,26 @@ export function PulseStep({ t, set, go }: StepProps) {
             );
           })}
         </div>
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-ink-500">
           {p.n} of {hires(t).length} answered. Tap a name to answer (again).
         </p>
       </Card>
 
       <Card className="space-y-3">
         <H2 sub={`Average of ${p.n} answers, 1–5`}>Results</H2>
-        {p.n === 0 && <p className="text-sm text-slate-500">No answers yet.</p>}
+        {p.n === 0 && <p className="text-sm text-ink-500">No answers yet.</p>}
         {p.n > 0 &&
           PULSE.statements.map((s, i) => {
             const low = i === p.lowest;
             return (
               <div key={s.text}>
                 <div className="mb-1 flex justify-between gap-2 text-[13px]">
-                  <span className={low ? "font-semibold text-rose-700" : "text-slate-700"}>{s.text}</span>
-                  <span className={`font-semibold ${low ? "text-rose-700" : "text-slate-700"}`}>{p.avgs[i].toFixed(1)}</span>
+                  <span className={low ? "font-semibold text-bad-700" : "text-ink-700"}>{s.text}</span>
+                  <span className={`font-semibold ${low ? "text-bad-700" : "text-ink-700"}`}>{p.avgs[i].toFixed(1)}</span>
                 </div>
-                <div className="h-3 overflow-hidden rounded-full bg-slate-100">
+                <div className="h-3 overflow-hidden rounded-full bg-ink-100">
                   <div
-                    className={`h-full rounded-full ${low ? "bg-rose-500" : "bg-brand-500"}`}
+                    className={`h-full rounded-full ${low ? "bg-bad-500" : "bg-brand-500"}`}
                     style={{ width: `${(p.avgs[i] / 5) * 100}%` }}
                   />
                 </div>

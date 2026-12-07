@@ -15,7 +15,7 @@ export function RolesStep({ t, set, go }: StepProps) {
         <H2 sub="One card per hire: what they own, what they decide alone, and one Objective with 2–3 measurable Key Results.">
           Role cards
         </H2>
-        <p className="text-[13px] text-slate-600">
+        <p className="text-[13px] text-ink-500">
           <b>{OKR.objective}:</b> {OKR.objectiveHint} <b>{OKR.keyResult}:</b> {OKR.keyResultHint}
         </p>
       </Card>
@@ -29,7 +29,7 @@ export function RolesStep({ t, set, go }: StepProps) {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="font-semibold">{h.name || "(no name)"}</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-500">
                   {h.title} · reports to {h.reportsTo.map((id) => nameOf(t, id)).join(", ") || "—"}
                 </p>
               </div>
@@ -45,9 +45,9 @@ export function RolesStep({ t, set, go }: StepProps) {
                 return (
                   <div key={i}>
                     <div className="flex gap-2">
-                      <span className="mt-2 w-8 shrink-0 text-xs font-semibold text-slate-400">KR{i + 1}</span>
+                      <span className="mt-2 w-8 shrink-0 text-xs font-semibold text-ink-400">KR{i + 1}</span>
                       <input
-                        className={`w-full rounded-xl border px-3 py-2 text-sm outline-none ${bad ? "border-amber-400 bg-amber-50" : "border-slate-300"}`}
+                        className={`w-full rounded-[10px] px-3 py-2 shadow-keylight text-sm outline-none ${bad ? "border-warn-500 bg-warn-50" : "border-ink-200"}`}
                         value={k}
                         placeholder="Number + date"
                         onChange={(e) => upd(h.id, { krs: r.krs.map((y, j) => (j === i ? e.target.value : y)) })}
@@ -55,7 +55,7 @@ export function RolesStep({ t, set, go }: StepProps) {
                       {r.krs.length > 2 && (
                         <button
                           type="button"
-                          className="text-xs text-rose-600"
+                          className="text-xs text-bad-600"
                           onClick={() => upd(h.id, { krs: r.krs.filter((_, j) => j !== i) })}
                         >
                           ✕
@@ -63,7 +63,7 @@ export function RolesStep({ t, set, go }: StepProps) {
                       )}
                     </div>
                     {bad && (
-                      <p className="ml-10 mt-1 text-xs font-medium text-amber-700">
+                      <p className="ml-10 mt-1 text-xs font-medium text-warn-700">
                         ⚠ {OKR.notMeasurable}: {OKR.notMeasurableExplain}
                       </p>
                     )}

@@ -3,7 +3,7 @@
 import { adkarOf, hires, planByPhase, planText, stuckAt } from "@/lib/calc";
 import { ADKAR } from "@/lib/theory";
 import type { StepProps } from "@/lib/types";
-import { Card, CopyButton, H2, NextBack, Warn } from "../ui";
+import { Avatar, Card, CopyButton, H2, NextBack, Tag } from "../ui";
 
 export function ChangeStep({ t, set, go }: StepProps) {
   const toggle = (id: string, i: number) =>
@@ -17,94 +17,92 @@ export function ChangeStep({ t, set, go }: StepProps) {
     <>
       <Card>
         <H2 sub="ADKAR: tick what each hire already has. The first missing element is where they are stuck.">ADKAR check</H2>
-        <div className="flex flex-wrap gap-1.5 text-[11px] text-slate-500">
+        <div className="flex flex-wrap gap-1.5 text-[11px] text-ink-500">
           {ADKAR.map((a) => (
-            <span key={a.name} className="rounded-md bg-slate-100 px-1.5 py-0.5">
+            <span key={a.name} className="rounded-md bg-ink-100 px-1.5 py-0.5">
               <b>{a.name}</b>: {a.question}
             </span>
           ))}
         </div>
       </Card>
 
-      {hires(t).map((h) => {
-        const ticks = adkarOf(t, h.id);
-        const i = stuckAt(ticks);
-        return (
-          <Card key={h.id} className="space-y-2">
-            <p className="font-semibold">
-              {h.name || "(no name)"} <span className="text-xs font-normal text-slate-500">· {h.title}</span>
-            </p>
-            <div className="grid grid-cols-5 gap-1">
-              {ADKAR.map((a, j) => (
-                <button
-                  key={a.name}
-                  type="button"
-                  title={a.question}
-                  onClick={() => toggle(h.id, j)}
-                  className={`rounded-lg border px-1 py-1.5 text-center ${
-                    ticks[j]
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                      : j === i
-                        ? "border-rose-300 bg-rose-50 text-rose-700"
-                        : "border-slate-200 bg-white text-slate-400"
-                  }`}
-                >
-                  <span className="block text-sm font-bold">
-                    {ticks[j] ? "✓" : ""}
-                    {a.key}
-                  </span>
-                  <span className="block text-[9px] leading-tight">{a.name}</span>
-                </button>
-              ))}
-            </div>
-            {i >= 0 ? (
-              <Warn tone="rose" title={`Stuck at ${ADKAR[i].name}`}>
-                {ADKAR[i].fix}
-              </Warn>
-            ) : (
-              <Warn tone="green" title="All five in place" />
-            )}
-          </Card>
-        );
-      })}
+      <Card className="!p-0">
+        <div className="divide-y divide-ink-100">
+          {hires(t).map((h) => {
+            const ticks = adkarOf(t, h.id);
+            const i = stuckAt(ticks);
+            return (
+              <div key={h.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:px-5">
+                <div className="flex min-w-0 items-center gap-2 sm:w-[170px]">
+                  <Avatar name={h.name} size={26} />
+                  <div className="min-w-0 leading-tight">
+                    <p className="truncate text-[13px] font-medium">{h.name || "(no name)"}</p>
+                    <p className="truncate text-[11px] text-ink-400">{h.title}</p>
+                  </div>
+                </div>
+                <div className="grid flex-1 grid-cols-5 gap-1">
+                  {ADKAR.map((a, j) => (
+                    <button
+                      key={a.name}
+                      type="button"
+                      title={a.question}
+                      onClick={() => toggle(h.id, j)}
+                      className={`h-9 rounded-lg text-[11px] font-medium transition-colors ${
+                        ticks[j] ? "bg-brand-500 text-white" : j === i ? "bg-bad-50 text-bad-600 ring-1 ring-bad-100" : "bg-ink-50 text-ink-400"
+                      }`}
+                    >
+                      {a.name}
+                    </button>
+                  ))}
+                </div>
+                <p className={`text-[12px] sm:w-[150px] ${i >= 0 ? "text-ink-700" : "text-brand-700"}`}>
+                  {i >= 0 ? <>Stuck at <b>{ADKAR[i].name}</b></> : "All five in place ✓"}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
 
-      <Card className="space-y-4">
-        <div className="flex items-start justify-between gap-2">
-          <H2 sub="Every fix from steps 2–5, grouped into Lewin's three phases with Kotter's 8 steps.">Change plan</H2>
+      <Card>
+        <div className="mb-4 flex items-start justify-between gap-2">
+          <H2 sub="Every fix from steps 2–5, in Lewin's three phases and Kotter's 8 steps.">Change plan</H2>
           <CopyButton text={planText(t)} label="Copy plan" />
         </div>
-        {phases.map((ph, pi) => (
-          <div key={ph.name} className="rounded-xl border border-slate-200">
-            <div
-              className={`rounded-t-xl px-3 py-2 text-sm text-white ${
-                ["bg-sky-600", "bg-brand-600", "bg-emerald-600"][pi]
-              }`}
-            >
-              <b>{ph.name}</b> · {ph.explain}
-            </div>
-            <div className="space-y-3 p-3">
-              {ph.steps.map((s) => (
-                <div key={s.n}>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Kotter {s.n} · {s.name}
-                  </p>
-                  {s.fixes.length ? (
-                    <ul className="mt-1 space-y-1">
-                      {s.fixes.map((f, k) => (
-                        <li key={k} className="flex gap-2 text-[13px] text-slate-700">
-                          <span className="mt-0.5 shrink-0 rounded bg-slate-100 px-1.5 text-[10px] text-slate-500">{f.from}</span>
-                          <span>{f.text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-1 text-[13px] text-slate-400">Nothing flagged.</p>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
+        <ol className="relative space-y-6">
+          {phases.map((ph, pi) => (
+            <li key={ph.name} className="relative pl-9">
+              <span className={`absolute left-0 top-0 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold text-white ${["bg-bad-500", "bg-ink-900", "bg-brand-600"][pi]}`}>
+                {pi + 1}
+              </span>
+              {pi < phases.length - 1 && <span className="absolute bottom-[-20px] left-[11.5px] top-7 w-px bg-ink-200" />}
+              <p className="text-[15px] font-semibold leading-6">
+                {ph.name} <span className="text-[13px] font-normal text-ink-500">· {ph.explain}</span>
+              </p>
+              <div className="mt-2 space-y-2">
+                {ph.steps.map((st) => (
+                  <div key={st.n} className="rounded-xl bg-ink-50 px-3 py-2.5">
+                    <p className="text-[12px] font-medium text-ink-500">
+                      Kotter {st.n} · <span className="text-ink-900">{st.name}</span>
+                    </p>
+                    {st.fixes.length ? (
+                      <ul className="mt-1.5 space-y-1.5">
+                        {st.fixes.map((f, k) => (
+                          <li key={k} className="flex gap-2 text-[13px] leading-snug text-ink-700">
+                            <Tag>{f.from}</Tag>
+                            <span>{f.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-[13px] text-ink-400">Nothing flagged.</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ol>
       </Card>
 
       <NextBack go={go} step={5} />
