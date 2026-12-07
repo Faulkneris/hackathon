@@ -13,9 +13,9 @@ export function CardHead({ title, meta, right }: { title: ReactNode; meta?: Reac
     <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <p className="min-w-0 text-[length:calc(15px*var(--fs))] font-semibold tracking-[-0.01em]">
         {title}
-        {meta !== undefined && <span className="ml-2 text-[length:calc(13px*var(--fs))] font-normal text-faint">{meta}</span>}
+        {meta !== undefined && <span className="block text-[length:calc(13px*var(--fs))] font-normal text-faint sm:ml-2 sm:inline">{meta}</span>}
       </p>
-      {right}
+      {right && <div className="shrink-0">{right}</div>}
     </div>
   );
 }
@@ -298,9 +298,10 @@ export function Split({ main, side, focus, simple }: { main: ReactNode; side: Re
     if (el && el.getBoundingClientRect().top > window.innerHeight - 80) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [focus]);
   return (
-    <div className={`grid items-start gap-4 ${simple ? "" : "xl:grid-cols-[minmax(0,1fr)_340px]"}`}>
+    // minmax(0,1fr): without it the single column grows to its widest child and phones scroll sideways.
+    <div className={`grid grid-cols-[minmax(0,1fr)] items-start gap-4 ${simple ? "" : "xl:grid-cols-[minmax(0,1fr)_340px]"}`}>
       <div className="min-w-0 space-y-4">{main}</div>
-      <div ref={sideRef} className={`scroll-mt-28 space-y-4 ${simple ? "" : "xl:sticky xl:top-20"}`}>
+      <div ref={sideRef} className={`min-w-0 scroll-mt-28 space-y-4 ${simple ? "" : "xl:sticky xl:top-20"}`}>
         {side}
       </div>
     </div>

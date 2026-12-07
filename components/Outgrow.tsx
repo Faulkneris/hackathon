@@ -29,9 +29,9 @@ export const VIEWS = [
 ];
 
 const GUIDE: Record<number, { how: string; done: string }> = {
-  1: { how: "Click a red name and keep one manager.", done: "Everyone has one boss." },
+  1: { how: "Click a red name and keep one manager; give anyone without a manager one.", done: "Everyone has one boss." },
   2: { how: "Click an amber task and hand it to a hire.", done: "Founders are under 50 h." },
-  3: { how: "Give every Key Result a number and a date.", done: "Every goal is measurable." },
+  3: { how: "Give every hire a goal, and every Key Result a number and a date.", done: "Every goal is measurable." },
   4: { how: "Click a red name and switch to the recommended style.", done: "Everyone is led the right way." },
   5: { how: "Pass the phone: each hire answers privately.", done: "No score below 3." },
   6: { how: "Do the fixes in order, then copy the plan.", done: "Everyone is on board." },
@@ -231,6 +231,15 @@ export default function Outgrow() {
     if (loaded) localStorage.setItem(KEY, JSON.stringify({ team, view, simple }));
   }, [team, view, simple, loaded]);
 
+  // Phone step menu scrolls sideways: keep the current step's tab in view.
+  const mobileNav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = mobileNav.current;
+    const btn = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !btn) return;
+    nav.scrollTo({ left: btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2, behavior: "smooth" });
+  }, [view]);
+
   const goView = (v: number) => {
     setView(Math.max(0, Math.min(6, v)));
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -344,7 +353,11 @@ export default function Outgrow() {
               </div>
             </div>
             {/* Mobile section pills (full view) */}
-            <nav aria-label="Sections" className={`gap-1.5 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] ${simple ? "hidden" : "flex lg:hidden"}`}>
+            <nav
+              ref={mobileNav}
+              aria-label="Sections"
+              className={`gap-1.5 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] ${simple ? "hidden" : "flex lg:hidden"}`}
+            >
               {VIEWS.map((v, i) => {
                 const active = i === view;
                 const c = i ? countFor(i) : 0;
@@ -396,6 +409,19 @@ export default function Outgrow() {
               {view === 5 && <PulseStep {...props} />}
               {view === 6 && <ChangeStep {...props} />}
             </div>
+            {/* Phones, full view: steps are long, so repeat Back / Next at the bottom. */}
+            {!simple && view > 0 && (
+              <div className="mt-6 flex gap-2 lg:hidden">
+                <Button variant="ghost" className="!h-11 flex-1" onClick={() => goView(view - 1)}>
+                  ← {VIEWS[view - 1].name}
+                </Button>
+                {view < 6 && (
+                  <Button className="!h-11 flex-1" onClick={() => goView(view + 1)}>
+                    {VIEWS[view + 1].name} →
+                  </Button>
+                )}
+              </div>
+            )}
             {simple && view > 0 && view < 6 && (
               <Button variant="ghost" className="mt-6 w-full" onClick={() => goView(view + 1)}>
                 Next: {VIEWS[view + 1].name} →

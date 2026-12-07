@@ -47,7 +47,9 @@ export function StructureStep({ t, set, simple }: StepProps) {
                 </div>
                 <span className="w-[74px] text-right leading-tight">
                   <span className={`num block text-[length:calc(16px*var(--fs))] font-semibold ${l.overloaded ? "text-bad" : ""}`}>{l.hours} h</span>
-                  {l.handedHours > 0 && <span className="num block text-[length:calc(11px*var(--fs))] text-faint line-through">{f.hours} h</span>}
+                  {l.handedHours > 0 && (
+                    <span className="num block text-[length:calc(11px*var(--fs))] text-faint line-through">{l.hours + l.handedHours} h</span>
+                  )}
                 </span>
               </li>
             );
@@ -77,27 +79,36 @@ export function StructureStep({ t, set, simple }: StepProps) {
           />
         </div>
         <div className="overflow-x-auto px-1 sm:px-2">
-          <table className="w-full min-w-[600px]">
+          {/* Phones: Task · h/wk · Status, with "founder → hire" under the task, so Status is never scrolled off. */}
+          <table className="w-full sm:min-w-[600px]">
             <thead>
               <tr>
                 <Th>Task</Th>
-                <Th>Founder</Th>
+                <Th className="hidden sm:table-cell">Founder</Th>
                 <Th className="text-right">h/wk</Th>
-                <Th>Hand to</Th>
-                <Th>Decides</Th>
+                <Th className="hidden sm:table-cell">Hand to</Th>
+                <Th className="hidden sm:table-cell">Decides</Th>
                 <Th className="text-right">Status</Th>
               </tr>
             </thead>
             <tbody>
               {t.tasks.map((x) => (
                 <tr key={x.id} onClick={() => setSel(x.id)} className={rowCls(x.id === sel)}>
-                  <Td className="max-w-[220px] truncate font-medium">{x.task || "(no name)"}</Td>
-                  <Td>
+                  <Td className="max-w-[220px] font-medium">
+                    <span className="block sm:truncate">{x.task || "(no name)"}</span>
+                    <span className="block text-[length:calc(12px*var(--fs))] font-normal text-faint sm:hidden">
+                      {nameOf(t, x.founderId)}
+                      {x.hireCould && x.handTo ? ` → ${nameOf(t, x.handTo)}` : ""}
+                    </span>
+                  </Td>
+                  <Td className="hidden sm:table-cell">
                     <Avatar name={nameOf(t, x.founderId)} size={22} />
                   </Td>
                   <Td className="num text-right text-muted">{x.hours}</Td>
-                  <Td>{x.hireCould && x.handTo ? <Person name={nameOf(t, x.handTo)} size={22} /> : <span className="text-faint">—</span>}</Td>
-                  <Td>
+                  <Td className="hidden sm:table-cell">
+                    {x.hireCould && x.handTo ? <Person name={nameOf(t, x.handTo)} size={22} /> : <span className="text-faint">—</span>}
+                  </Td>
+                  <Td className="hidden sm:table-cell">
                     <Avatar name={nameOf(t, x.decider)} size={22} />
                   </Td>
                   <Td className="text-right">{status(x)}</Td>
@@ -127,12 +138,22 @@ export function StructureStep({ t, set, simple }: StepProps) {
           type="checkbox"
           className="h-4 w-4 accent-[rgb(var(--accent))]"
           checked={k.hireCould}
-          onChange={(e) => upd(k.id, { hireCould: e.target.checked })}
+          onChange={(e) =>
+            // A task only a founder can do goes back to the founder to decide.
+            upd(k.id, e.target.checked ? { hireCould: true } : { hireCould: false, decider: k.decider === k.handTo ? k.founderId : k.decider })
+          }
         />
       </label>
     </>
   );
-  const handToSelect = k?.hireCould && <Select label="Hand to" value={k.handTo} options={hireOpts} onChange={(v) => upd(k.id, { handTo: v })} />;
+  const handToSelect = k?.hireCould && (
+    <Select
+      label="Hand to"
+      value={k.handTo}
+      options={hireOpts}
+      onChange={(v) => upd(k.id, { handTo: v, decider: k.decider === k.handTo ? k.founderId : k.decider })}
+    />
+  );
 
   if (simple)
     return (
@@ -229,7 +250,7 @@ export function StructureStep({ t, set, simple }: StepProps) {
                   type="button"
                   aria-label="Remove task"
                   onClick={() => set((x) => ({ ...x, tasks: x.tasks.filter((y) => y.id !== k.id) }))}
-                  className="rounded-lg p-1.5 text-faint hover:bg-badsoft hover:text-bad"
+                  className="-m-1.5 rounded-lg p-2.5 text-faint hover:bg-badsoft hover:text-bad"
                 >
                   <Trash2 size={15} />
                 </button>

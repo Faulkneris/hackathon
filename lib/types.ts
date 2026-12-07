@@ -32,6 +32,7 @@ export interface Lead {
   competence: Competence;
   commitment: Commitment;
   current: Style;
+  was?: Style; // style used before it was switched in the app, so the change plan can still list the switch
 }
 
 export interface Team {
