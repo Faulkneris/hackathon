@@ -119,7 +119,7 @@ export function PulseStep({ t, set }: StepProps) {
                 return (
                   <li key={h.id} className="flex items-center justify-between gap-2 py-2">
                     <Person name={h.name} sub={h.title} />
-                    <button type="button" onClick={() => start(h.id)} className="shrink-0">
+                    <button type="button" onClick={() => start(h.id)} className="-my-2 shrink-0 py-2">
                       {answered ? <Pill tone="good">Answered</Pill> : <Pill tone="accent">Answer</Pill>}
                     </button>
                   </li>

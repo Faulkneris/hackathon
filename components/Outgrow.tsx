@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Compass, HeartPulse, LayoutGrid, Moon, Network, Route, Sun, Target, Users } from "lucide-react";
 import { APP } from "@/lib/theory";
 import { blankTeam, exampleTeam } from "@/lib/example";
@@ -107,6 +107,15 @@ export default function Outgrow() {
     if (loaded) localStorage.setItem(KEY, JSON.stringify({ team, view }));
   }, [team, view, loaded]);
 
+  // Phone step menu scrolls sideways: keep the current step's tab in view.
+  const mobileNav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = mobileNav.current;
+    const btn = nav?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!nav || !btn) return;
+    nav.scrollTo({ left: btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2, behavior: "smooth" });
+  }, [view]);
+
   const goView = (v: number) => {
     setView(Math.max(0, Math.min(6, v)));
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -194,7 +203,7 @@ export default function Outgrow() {
               <ThemeToggle />
             </div>
           </div>
-          <nav className="flex gap-1.5 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none]">
+          <nav ref={mobileNav} className="relative flex gap-1.5 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {VIEWS.map((v, i) => {
               const active = i === view;
               const c = i ? countFor(i) : 0;
@@ -203,8 +212,9 @@ export default function Outgrow() {
                 <button
                   key={v.name}
                   type="button"
+                  aria-current={active ? "step" : undefined}
                   onClick={() => goView(i)}
-                  className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium ${
+                  className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium ${
                     active ? "bg-key text-keyfg" : "border border-line bg-surface text-muted"
                   }`}
                 >
@@ -246,6 +256,19 @@ export default function Outgrow() {
               {view === 5 && <PulseStep {...props} />}
               {view === 6 && <ChangeStep {...props} />}
             </div>
+            {/* Phones: steps are long, so repeat Back / Next at the bottom instead of making people scroll up. */}
+            {view > 0 && (
+              <div className="mt-6 flex gap-2 lg:hidden">
+                <Button variant="ghost" className="!h-11 flex-1" onClick={() => goView(view - 1)}>
+                  ← {VIEWS[view - 1].name}
+                </Button>
+                {view < 6 && (
+                  <Button className="!h-11 flex-1" onClick={() => goView(view + 1)}>
+                    {VIEWS[view + 1].name} →
+                  </Button>
+                )}
+              </div>
+            )}
             <p className="mt-10 text-center text-[11px] text-faint lg:hidden">{APP.footer}</p>
           </div>
         </main>

@@ -10,12 +10,14 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 
 export function CardHead({ title, meta, right }: { title: ReactNode; meta?: ReactNode; right?: ReactNode }) {
   return (
+    // On phones the buttons on the right left no room, so title and meta were cut off ("1 led the…").
+    // Below sm the meta goes on its own line and the title wraps instead of truncating.
     <div className="mb-3 flex items-center justify-between gap-3">
-      <p className="min-w-0 truncate text-[15px] font-semibold tracking-[-0.01em]">
+      <p className="min-w-0 text-[15px] font-semibold tracking-[-0.01em] sm:truncate">
         {title}
-        {meta !== undefined && <span className="ml-2 text-[13px] font-normal text-faint">{meta}</span>}
+        {meta !== undefined && <span className="block text-[13px] font-normal text-faint sm:ml-2 sm:inline">{meta}</span>}
       </p>
-      {right}
+      {right && <div className="shrink-0">{right}</div>}
     </div>
   );
 }
@@ -286,9 +288,11 @@ export function Split({ main, side, focus }: { main: ReactNode; side: ReactNode;
     if (el && el.getBoundingClientRect().top > window.innerHeight - 80) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [focus]);
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+    // grid-cols-[minmax(0,1fr)] on small screens: without it the single column grows to its widest
+    // child and the whole page scrolls sideways on narrow phones.
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-4">{main}</div>
-      <div ref={sideRef} className="scroll-mt-28 space-y-4 xl:sticky xl:top-4">{side}</div>
+      <div ref={sideRef} className="min-w-0 scroll-mt-28 space-y-4 xl:sticky xl:top-4">{side}</div>
     </div>
   );
 }

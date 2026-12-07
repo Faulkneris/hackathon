@@ -80,27 +80,35 @@ export function StructureStep({ t, set }: StepProps) {
               />
             </div>
             <div className="overflow-x-auto px-1 sm:px-2">
-              <table className="w-full min-w-[600px]">
+              {/* Phones get Task · h/wk · Status, with "founder → hire" under the task name, so the
+                  status column (the thing to act on) is never scrolled off screen. */}
+              <table className="w-full sm:min-w-[600px]">
                 <thead>
                   <tr>
                     <Th>Task</Th>
-                    <Th>Founder</Th>
+                    <Th className="hidden sm:table-cell">Founder</Th>
                     <Th className="text-right">h/wk</Th>
-                    <Th>Hand to</Th>
-                    <Th>Decides</Th>
+                    <Th className="hidden sm:table-cell">Hand to</Th>
+                    <Th className="hidden sm:table-cell">Decides</Th>
                     <Th className="text-right">Status</Th>
                   </tr>
                 </thead>
                 <tbody>
                   {t.tasks.map((x) => (
                     <tr key={x.id} onClick={() => setSel(x.id)} className={rowCls(x.id === sel)}>
-                      <Td className="max-w-[220px] truncate font-medium">{x.task || "(no name)"}</Td>
-                      <Td>
+                      <Td className="max-w-[220px] font-medium">
+                        <span className="block sm:truncate">{x.task || "(no name)"}</span>
+                        <span className="block text-[12px] font-normal text-faint sm:hidden">
+                          {nameOf(t, x.founderId)}
+                          {x.hireCould && x.handTo ? ` → ${nameOf(t, x.handTo)}` : ""}
+                        </span>
+                      </Td>
+                      <Td className="hidden sm:table-cell">
                         <Avatar name={nameOf(t, x.founderId)} size={22} />
                       </Td>
                       <Td className="num text-right text-muted">{x.hours}</Td>
-                      <Td>{x.hireCould && x.handTo ? <Person name={nameOf(t, x.handTo)} size={22} /> : <span className="text-faint">—</span>}</Td>
-                      <Td>
+                      <Td className="hidden sm:table-cell">{x.hireCould && x.handTo ? <Person name={nameOf(t, x.handTo)} size={22} /> : <span className="text-faint">—</span>}</Td>
+                      <Td className="hidden sm:table-cell">
                         <Avatar name={nameOf(t, x.decider)} size={22} />
                       </Td>
                       <Td className="text-right">{status(x)}</Td>
@@ -122,7 +130,7 @@ export function StructureStep({ t, set }: StepProps) {
                   type="button"
                   aria-label="Remove task"
                   onClick={() => set((x) => ({ ...x, tasks: x.tasks.filter((y) => y.id !== k.id) }))}
-                  className="rounded-lg p-1.5 text-faint hover:bg-badsoft hover:text-bad"
+                  className="-m-1.5 rounded-lg p-2.5 text-faint hover:bg-badsoft hover:text-bad"
                 >
                   <Trash2 size={15} />
                 </button>

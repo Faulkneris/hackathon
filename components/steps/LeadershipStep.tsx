@@ -67,7 +67,7 @@ export function LeadershipStep({ t, set }: StepProps) {
                             key={x.id}
                             type="button"
                             onClick={() => setSel(x.id)}
-                            className={`flex h-7 items-center gap-1.5 rounded-full bg-surface pl-1 pr-2.5 text-[12px] font-medium ring-1 ${off ? "text-bad ring-bad/40" : "ring-line"} ${x.id === h.id ? "!ring-2 !ring-accent" : ""}`}
+                            className={`flex h-9 items-center sm:h-7 gap-1.5 rounded-full bg-surface pl-1 pr-2.5 text-[12px] font-medium ring-1 ${off ? "text-bad ring-bad/40" : "ring-line"} ${x.id === h.id ? "!ring-2 !ring-accent" : ""}`}
                           >
                             <Avatar name={x.name} size={20} />
                             {x.name}

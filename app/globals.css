@@ -91,6 +91,30 @@ input[type="range"].sim::-moz-range-thumb {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
+/* Phones */
+@media (max-width: 639px) {
+  /* iPhone Safari zooms into any text field under 16px when you tap it. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+/* Touch screens: a bigger slider handle that a thumb can grab. */
+@media (pointer: coarse) {
+  input[type="range"].sim {
+    height: 8px;
+  }
+  input[type="range"].sim::-webkit-slider-thumb {
+    width: 30px;
+    height: 30px;
+  }
+  input[type="range"].sim::-moz-range-thumb {
+    width: 30px;
+    height: 30px;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .rise {
     animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;

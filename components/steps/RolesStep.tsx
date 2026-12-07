@@ -21,7 +21,7 @@ export function RolesStep({ t, set }: StepProps) {
     <Split
       focus={sel}
       main={
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
           {hs.map((x) => {
             const rc = roleOf(t, x.id);
             const bad = badOf(x.id);
@@ -34,9 +34,10 @@ export function RolesStep({ t, set }: StepProps) {
                   setSel(x.id);
                   focusDetail();
                 }}
-                className={`rounded-[18px] border bg-surface p-4 text-left transition ${x.id === h.id ? "border-accent ring-4 ring-accent/10" : "border-line hover:border-faint"}`}
+                className={`min-w-0 rounded-[18px] border bg-surface p-4 text-left transition ${x.id === h.id ? "border-accent ring-4 ring-accent/10" : "border-line hover:border-faint"}`}
               >
-                <div className="flex items-start justify-between gap-2">
+                {/* Wraps on narrow phones so the status pill drops below the name instead of pushing the page wider. */}
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <Person name={x.name} sub={x.title} />
                   {!rc.objective ? <Pill tone="warn">No goal</Pill> : bad ? <Pill tone="warn">{bad} not measurable</Pill> : <Pill tone="good">Clear</Pill>}
                 </div>
@@ -77,7 +78,7 @@ export function RolesStep({ t, set }: StepProps) {
                           onChange={(e) => upd(h.id, { krs: r.krs.map((y, j) => (j === i ? e.target.value : y)) })}
                         />
                         {r.krs.length > 1 && (
-                          <button type="button" aria-label="Remove Key Result" onClick={() => upd(h.id, { krs: r.krs.filter((_, j) => j !== i) })} className="p-1 text-faint hover:text-bad">
+                          <button type="button" aria-label="Remove Key Result" onClick={() => upd(h.id, { krs: r.krs.filter((_, j) => j !== i) })} className="-mr-1.5 p-2.5 text-faint hover:text-bad">
                             <X size={15} />
                           </button>
                         )}
@@ -87,7 +88,7 @@ export function RolesStep({ t, set }: StepProps) {
                   );
                 })}
                 {r.krs.length < 3 && (
-                  <button type="button" onClick={() => upd(h.id, { krs: [...r.krs, ""] })} className="flex items-center gap-1 text-[13px] font-medium text-accentfg">
+                  <button type="button" onClick={() => upd(h.id, { krs: [...r.krs, ""] })} className="flex h-9 items-center gap-1 text-[13px] font-medium text-accentfg">
                     <Plus size={14} /> Key Result
                   </button>
                 )}

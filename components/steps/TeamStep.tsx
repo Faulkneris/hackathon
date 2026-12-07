@@ -61,7 +61,7 @@ export function TeamStep({ t, set }: StepProps) {
         const sub = tree(h.id, [...seen, h.id]);
         return (
           <div key={h.id}>
-            <button type="button" onClick={() => setSel(h.id)} className="flex w-full items-center gap-2 text-left">
+            <button type="button" onClick={() => setSel(h.id)} className="flex min-h-[36px] w-full items-center gap-2 text-left sm:min-h-0">
               <Avatar name={h.name} size={22} ring={h.reportsTo.length > 1 ? "bad" : undefined} />
               <span className={`truncate text-[13px] ${h.reportsTo.length > 1 ? "font-medium text-bad" : "text-muted"}`}>{h.name || "(no name)"}</span>
             </button>
@@ -108,7 +108,7 @@ export function TeamStep({ t, set }: StepProps) {
                 <p className="text-[13px] font-medium text-warn">No manager yet · pick who they report to</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {noBoss.map((h) => (
-                    <button key={h.id} type="button" onClick={() => setSel(h.id)} className="flex h-7 items-center gap-1.5 rounded-full bg-surface pl-1 pr-2.5 text-[12px] font-medium ring-1 ring-line">
+                    <button key={h.id} type="button" onClick={() => setSel(h.id)} className="flex h-9 items-center sm:h-7 gap-1.5 rounded-full bg-surface pl-1 pr-2.5 text-[12px] font-medium ring-1 ring-line">
                       <Avatar name={h.name} size={20} />
                       {h.name || "(no name)"}
                     </button>
@@ -126,7 +126,7 @@ export function TeamStep({ t, set }: StepProps) {
             <Card>
               <div className="mb-4 flex items-start justify-between">
                 <Person name={p.name} sub={p.founder ? "Founder" : "Hire"} size={40} ring={p.reportsTo.length > 1 ? "bad" : undefined} />
-                <button type="button" aria-label="Remove person" onClick={() => remove(p.id)} className="rounded-lg p-1.5 text-faint hover:bg-badsoft hover:text-bad">
+                <button type="button" aria-label="Remove person" onClick={() => remove(p.id)} className="-m-1.5 rounded-lg p-2.5 text-faint hover:bg-badsoft hover:text-bad">
                   <Trash2 size={15} />
                 </button>
               </div>
@@ -157,7 +157,7 @@ export function TeamStep({ t, set }: StepProps) {
                               key={o.id}
                               type="button"
                               onClick={() => update(p.id, { reportsTo: on ? p.reportsTo.filter((r) => r !== o.id) : [...p.reportsTo, o.id] })}
-                              className={`flex h-7 items-center gap-1.5 rounded-full pl-1 pr-2.5 text-[12px] font-medium transition ${
+                              className={`flex h-9 items-center gap-1.5 sm:h-7 rounded-full pl-1 pr-2.5 text-[12px] font-medium transition ${
                                 on ? "bg-key text-keyfg" : "bg-surface2 text-muted ring-1 ring-line hover:text-fg"
                               }`}
                             >
