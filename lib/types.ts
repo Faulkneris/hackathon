@@ -27,6 +27,16 @@ export interface Ballot {
   prob: Record<string, number>; // optionId -> % chance of strong outcome
   strong: Record<string, number>; // optionId -> € if strong
   weak: Record<string, number>; // optionId -> € if weak
+  budget: number; // "What limits us?" — budget € this founder thinks we have
+  deadline: string; // ISO date this founder thinks we must deliver by
+  shortcuts: Shortcuts; // "Which shortcut might you be using?"
+}
+
+export interface Shortcuts {
+  familiar: boolean;
+  anchor: boolean;
+  majority: boolean;
+  gut: boolean;
 }
 
 export interface FactCheck {
@@ -44,7 +54,8 @@ export interface Decision {
     manyPeople: boolean | null;
     type: DecisionType | null;
     owner: string;
-    rule: string;
+    topic: string; // programmed rule: "Decisions about <topic>"
+    limit: string; // programmed rule: limit in €
     condition: Condition | null;
   };
   name: string;
@@ -57,7 +68,7 @@ export interface Decision {
     deadline: string;
     budget: string;
     people: string;
-    patterns: { familiar: boolean; anchor: boolean; majority: boolean; gut: boolean };
+    patterns: Shortcuts;
     leadingOption: string;
     gainText: string;
     lossText: string;
@@ -65,6 +76,7 @@ export interface Decision {
   };
   ballots: Record<string, Ballot>; // founderId -> ballot
   revealed: boolean;
+  framingStillWins: boolean | null; // framing check in the diagnosis
   devil: string | null; // founderId
   record: {
     chosen: string;

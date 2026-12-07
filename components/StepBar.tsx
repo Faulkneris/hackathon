@@ -5,7 +5,7 @@ export const STEPS = [
   { name: "Frame", term: "Rational model: alternatives" },
   { name: "Lenses", term: "Four lenses of decision making" },
   { name: "Blind round", term: "Nominal group technique" },
-  { name: "Reveal", term: "Weighted matrix · expected value" },
+  { name: "Disagreement diagnosis", term: "Four lenses · weighted matrix" },
   { name: "Record", term: "Implement & evaluate" },
 ];
 

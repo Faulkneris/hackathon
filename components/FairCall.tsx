@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { activeOptions, addDays, namedCriteria, namedFounders, results, today } from "@/lib/calc";
-import { blankDecision, exampleDecision } from "@/lib/example";
+import Link from "next/link";
+import { blankDecision, exampleDecision, noShortcuts } from "@/lib/example";
 import type { Decision } from "@/lib/types";
 import { BlindStep } from "./BlindStep";
 import { FrameStep } from "./FrameStep";
@@ -12,7 +13,7 @@ import { RevealStep } from "./RevealStep";
 import { SortStep } from "./SortStep";
 import { StepBar } from "./StepBar";
 
-const KEY = "faircall.v1";
+const KEY = "faircall.v2";
 
 function maxReachable(d: Decision): number {
   if (d.sort.type !== "nonprogrammed" || !d.sort.condition) return 0;
@@ -54,6 +55,25 @@ function withRecordDefaults(d: Decision): Decision {
   };
 }
 
+/** Fill fields added in later versions so older saved decisions still load. */
+function normalize(saved: Partial<Decision>): Decision {
+  const base = blankDecision();
+  return {
+    ...base,
+    ...saved,
+    sort: { ...base.sort, ...saved.sort },
+    lenses: { ...base.lenses, ...saved.lenses, patterns: { ...base.lenses.patterns, ...saved.lenses?.patterns } },
+    record: { ...base.record, ...saved.record },
+    ballots: Object.fromEntries(
+      Object.entries(saved.ballots ?? {}).map(([id, b]) => [
+        id,
+        { ...b, budget: b.budget ?? 0, deadline: b.deadline ?? "", shortcuts: { ...noShortcuts(), ...b.shortcuts } },
+      ]),
+    ),
+    framingStillWins: saved.framingStillWins ?? null,
+  };
+}
+
 export function FairCall() {
   const [d, setD] = useState<Decision | null>(null);
 
@@ -61,7 +81,7 @@ export function FairCall() {
     let loaded: Decision | null = null;
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) loaded = JSON.parse(raw) as Decision;
+      if (raw) loaded = normalize(JSON.parse(raw) as Partial<Decision>);
     } catch {
       loaded = null;
     }
@@ -96,14 +116,22 @@ export function FairCall() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-xl flex-col px-4">
-      <header className="sticky top-0 z-10 -mx-4 space-y-3 border-b border-slate-200 bg-slate-50/95 px-4 pb-3 pt-4 backdrop-blur">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">
-              Fair<span className="text-brand-600">Call</span>
-            </h1>
-            <p className="text-xs text-slate-500">Big decisions, together, on evidence.</p>
-          </div>
+      <header className="flex items-center justify-between gap-2 pt-4">
+        <p className="text-xl font-bold text-slate-900">
+          Fair<span className="text-brand-600">Call</span>
+        </p>
+        <Link href="/rulebook" className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700">
+          📖 Team Rulebook
+        </Link>
+      </header>
+
+      <section className="pb-3 pt-5">
+        <h1 className="text-2xl font-bold leading-tight text-slate-900">Find out what you really disagree about.</h1>
+        <p className="mt-1 text-sm text-slate-600">And turn every small argument into a rule.</p>
+      </section>
+
+      <div className="sticky top-0 z-10 -mx-4 space-y-3 border-b border-slate-200 bg-slate-50/95 px-4 pb-3 pt-3 backdrop-blur">
+        <div className="flex items-center justify-end gap-2">
           <div className="flex gap-2">
             <button
               type="button"
@@ -122,7 +150,7 @@ export function FairCall() {
           </div>
         </div>
         <StepBar step={step} maxStep={maxStep} go={go} />
-      </header>
+      </div>
 
       <main className="flex-1 py-4">
         {step === 0 && <SortStep {...props} />}

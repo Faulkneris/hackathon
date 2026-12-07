@@ -2,13 +2,31 @@
 
 import { useState } from "react";
 import { activeOptions, namedCriteria, namedFounders, weightSum } from "@/lib/calc";
-import type { Ballot, Decision } from "@/lib/types";
-import { Alert, Button, Card, H2, Label, Nav, inputCls, type StepProps } from "./ui";
+import { noShortcuts } from "@/lib/example";
+import type { Ballot, Decision, Shortcuts } from "@/lib/types";
+import { Alert, Button, Card, H2, Label, Nav, Text, inputCls, type StepProps } from "./ui";
+
+export const SHORTCUT_LABELS: Record<keyof Shortcuts, string> = {
+  familiar: "The familiar option",
+  anchor: "The first number said",
+  majority: "The majority view",
+  gut: "Gut under time pressure",
+};
 
 function emptyBallot(d: Decision): Ballot {
   const crit = namedCriteria(d);
   const opts = activeOptions(d);
-  const b: Ballot = { weights: {}, scores: {}, evidence: {}, prob: {}, strong: {}, weak: {} };
+  const b: Ballot = {
+    weights: {},
+    scores: {},
+    evidence: {},
+    prob: {},
+    strong: {},
+    weak: {},
+    budget: 0,
+    deadline: "",
+    shortcuts: noShortcuts(),
+  };
   const even = Math.floor(100 / crit.length);
   crit.forEach((c, i) => (b.weights[c.id] = i === 0 ? 100 - even * (crit.length - 1) : even));
   opts.forEach((o) => {
@@ -33,6 +51,9 @@ function complete(d: Decision, saved: Ballot | undefined): Ballot {
     prob: { ...base.prob, ...saved.prob },
     strong: { ...base.strong, ...saved.strong },
     weak: { ...base.weak, ...saved.weak },
+    budget: saved.budget ?? base.budget,
+    deadline: saved.deadline ?? base.deadline,
+    shortcuts: { ...base.shortcuts, ...(saved.shortcuts ?? {}) },
   };
 }
 
@@ -172,6 +193,37 @@ export function BlindStep({ d, set, go }: StepProps) {
             </div>
           </Card>
         ))}
+
+        <Card>
+          <H2 sub="Lens: constraints · your own view, not the group's">What limits us?</H2>
+          <div className="grid grid-cols-2 gap-2">
+            <Text
+              label="Budget (€)"
+              type="number"
+              value={draft.budget || ""}
+              placeholder="e.g. 10000"
+              onChange={(v) => upd((b) => ({ ...b, budget: Number(v) || 0 }))}
+            />
+            <Text label="Deadline" type="date" value={draft.deadline} onChange={(v) => upd((b) => ({ ...b, deadline: v }))} />
+          </div>
+        </Card>
+
+        <Card>
+          <H2 sub="Lens: patterns · be honest, nobody sees this until the diagnosis">Which shortcut might you be using?</H2>
+          <div className="space-y-2">
+            {(Object.keys(SHORTCUT_LABELS) as (keyof Shortcuts)[]).map((k) => (
+              <label key={k} className="flex items-center gap-2 text-sm text-slate-800">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-brand-600"
+                  checked={draft.shortcuts[k]}
+                  onChange={(e) => upd((b) => ({ ...b, shortcuts: { ...b.shortcuts, [k]: e.target.checked } }))}
+                />
+                {SHORTCUT_LABELS[k]}
+              </label>
+            ))}
+          </div>
+        </Card>
 
         <Button
           className="w-full"

@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
+import { addRule, ruleText } from "@/lib/rulebook";
 import type { Condition, Decision } from "@/lib/types";
-import { Alert, Card, Choice, CopyButton, H2, Nav, Text, type StepProps } from "./ui";
+import { Alert, Button, Card, Choice, CopyButton, H2, Nav, Text, type StepProps } from "./ui";
 
 type SortKey = "reversible" | "recurring" | "costHigh" | "manyPeople";
 
@@ -40,10 +43,10 @@ export function SortStep({ d, set, go }: StepProps) {
       return { ...x, sort };
     });
 
-  const programmedRecord = `FairCall · Programmed decision
-Decision: ${d.name || "(unnamed)"}
-Rule: ${s.rule || "(rule)"}
-Owner who decides: ${s.owner || "(owner)"}
+  const [saved, setSaved] = useState(false);
+  const rule = ruleText({ topic: s.topic, owner: s.owner, limit: Number(s.limit) || 0 });
+  const programmedRecord = `📖 FairCall · Programmed decision
+${rule}
 No group vote needed next time.`;
 
   return (
@@ -76,9 +79,30 @@ No group vote needed next time.`;
             Small and recurring. Don&apos;t argue it again: write the rule once and let one person decide.
           </Alert>
           <div className="mt-3 space-y-3">
-            <Text label="Owner" value={s.owner} onChange={(v) => setSort({ owner: v })} placeholder="Who decides from now on?" />
-            <Text label="Rule" value={s.rule} onChange={(v) => setSort({ rule: v })} placeholder="e.g. Spend under €50: owner decides alone" />
+            <Text label="Decisions about" value={s.topic} onChange={(v) => { setSaved(false); setSort({ topic: v }); }} placeholder="e.g. design tools" />
+            <div className="grid grid-cols-2 gap-2">
+              <Text label="Owner" value={s.owner} onChange={(v) => { setSaved(false); setSort({ owner: v }); }} placeholder="Who decides?" />
+              <Text label="Limit (€)" type="number" value={s.limit} onChange={(v) => { setSaved(false); setSort({ limit: v }); }} placeholder="50" />
+            </div>
             <pre className="whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-xs text-slate-700">{programmedRecord}</pre>
+            {saved ? (
+              <Alert tone="green" title="Saved to the Team Rulebook ✓">
+                <Link href="/rulebook" className="font-medium underline">
+                  Open the rulebook
+                </Link>
+              </Alert>
+            ) : (
+              <Button
+                className="w-full"
+                disabled={!s.topic.trim() || !s.owner.trim()}
+                onClick={() => {
+                  addRule({ topic: s.topic.trim(), owner: s.owner.trim(), limit: Number(s.limit) || 0 });
+                  setSaved(true);
+                }}
+              >
+                Save to Team Rulebook
+              </Button>
+            )}
             <CopyButton text={programmedRecord} />
             <button type="button" className="w-full text-sm text-slate-500 underline" onClick={() => setSort({ type: "nonprogrammed" })}>
               It&apos;s actually big — treat it as nonprogrammed

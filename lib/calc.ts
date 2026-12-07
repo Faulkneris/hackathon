@@ -1,4 +1,4 @@
-import type { Ballot, Criterion, Decision, Founder, Option } from "./types";
+import type { Ballot, Criterion, Decision, Founder, Option, Shortcuts } from "./types";
 
 export const activeOptions = (d: Decision): Option[] =>
   d.options.filter((o) => o.name.trim() && o.feasible && o.affordable && o.satisfactory);
@@ -49,67 +49,91 @@ export function results(d: Decision): OptionResult[] {
     .sort((a, b) => b.score - a.score);
 }
 
-export type Gap =
-  | { kind: "values"; criterion: Criterion; spread: number; weights: { founder: Founder; w: number }[] }
-  | {
-      kind: "facts";
-      criterion: Criterion;
-      option: Option;
-      spread: number;
-      scores: { founder: Founder; s: number; evidence: string }[];
-    }
-  | { kind: "none" };
+const ballotsOf = (d: Decision) => namedFounders(d).filter((f) => d.ballots[f.id]);
+const VALUES_SPREAD = 20; // weight points (out of 100)
+const INFO_SPREAD = 2; // score points (out of 4)
 
-/**
- * Biggest disagreement. Weight spread is out of 100 points, score spread out of 4.
- * VALUES GAP: founders weigh a criterion differently -> agree priorities first.
- * FACTS GAP: similar weights but very different scores -> check the fact.
- */
-export function biggestGap(d: Decision): Gap {
-  const founders = namedFounders(d).filter((f) => d.ballots[f.id]);
-  const crit = namedCriteria(d);
-  const opts = activeOptions(d);
-  if (founders.length < 2) return { kind: "none" };
+export interface ValuesGap {
+  criterion: Criterion;
+  spread: number;
+  weights: { founder: Founder; w: number }[];
+}
 
-  let wBest: { c: Criterion; spread: number } | null = null;
-  for (const c of crit) {
-    const spread = range(founders.map((f) => Number(d.ballots[f.id].weights[c.id]) || 0));
-    if (!wBest || spread > wBest.spread) wBest = { c, spread };
-  }
-  let sBest: { c: Criterion; o: Option; spread: number } | null = null;
-  for (const o of opts)
-    for (const c of crit) {
-      const spread = range(founders.map((f) => d.ballots[f.id].scores[o.id]?.[c.id] || 0));
-      if (!sBest || spread > sBest.spread) sBest = { c, o, spread };
-    }
+/** VALUES GAP: founders weigh a criterion very differently -> agree priorities first. */
+export function valuesGaps(d: Decision): ValuesGap[] {
+  const founders = ballotsOf(d);
+  if (founders.length < 2) return [];
+  return namedCriteria(d)
+    .map((c) => {
+      const weights = founders.map((f) => ({ founder: f, w: Number(d.ballots[f.id].weights[c.id]) || 0 }));
+      return { criterion: c, spread: range(weights.map((x) => x.w)), weights };
+    })
+    .filter((g) => g.spread >= VALUES_SPREAD)
+    .sort((a, b) => b.spread - a.spread);
+}
 
-  const wNorm = wBest ? wBest.spread / 40 : 0;
-  const sNorm = sBest ? sBest.spread / 4 : 0;
+export interface InformationGap {
+  option: Option;
+  criterion: Criterion;
+  spread: number;
+  scores: { founder: Founder; s: number; evidence: string }[];
+}
 
-  if (wBest && wBest.spread >= 20 && wNorm >= sNorm) {
-    const c = wBest.c;
-    return {
-      kind: "values",
-      criterion: c,
-      spread: wBest.spread,
-      weights: founders.map((f) => ({ founder: f, w: Number(d.ballots[f.id].weights[c.id]) || 0 })),
-    };
-  }
-  if (sBest && sBest.spread >= 2) {
-    const { c, o } = sBest;
-    return {
-      kind: "facts",
-      criterion: c,
-      option: o,
-      spread: sBest.spread,
-      scores: founders.map((f) => ({
+/** INFORMATION GAP: similar weights on a criterion, but very different scores -> check the fact. */
+export function informationGaps(d: Decision): InformationGap[] {
+  const founders = ballotsOf(d);
+  if (founders.length < 2) return [];
+  const valueCrit = new Set(valuesGaps(d).map((g) => g.criterion.id));
+  const out: InformationGap[] = [];
+  for (const o of activeOptions(d))
+    for (const c of namedCriteria(d)) {
+      if (valueCrit.has(c.id)) continue;
+      const scores = founders.map((f) => ({
         founder: f,
         s: d.ballots[f.id].scores[o.id]?.[c.id] || 0,
         evidence: d.ballots[f.id].evidence[o.id] || "",
-      })),
-    };
-  }
-  return { kind: "none" };
+      }));
+      const spread = range(scores.map((x) => x.s));
+      if (spread >= INFO_SPREAD) out.push({ option: o, criterion: c, spread, scores });
+    }
+  return out.sort((a, b) => b.spread - a.spread);
+}
+
+export interface ConstraintsGap {
+  budgets: { founder: Founder; budget: number }[];
+  deadlines: { founder: Founder; deadline: string }[];
+  budgetGap: boolean;
+  deadlineGap: boolean;
+  budgetRatio: number;
+  deadlineDays: number;
+}
+
+const DAY = 86_400_000;
+
+/** CONSTRAINTS GAP: budget answers differ by 1.5x or more, or deadlines by 30+ days. */
+export function constraintsGap(d: Decision): ConstraintsGap | null {
+  const founders = ballotsOf(d);
+  if (founders.length < 2) return null;
+  const budgets = founders.map((f) => ({ founder: f, budget: Number(d.ballots[f.id].budget) || 0 }));
+  const deadlines = founders.map((f) => ({ founder: f, deadline: d.ballots[f.id].deadline || "" }));
+  const b = budgets.map((x) => x.budget).filter((x) => x > 0);
+  const t = deadlines.map((x) => Date.parse(x.deadline)).filter((x) => !Number.isNaN(x));
+  const budgetRatio = b.length >= 2 ? Math.max(...b) / Math.min(...b) : 1;
+  const deadlineDays = t.length >= 2 ? Math.round(range(t) / DAY) : 0;
+  const budgetGap = budgetRatio >= 1.5;
+  const deadlineGap = deadlineDays >= 30;
+  if (!budgetGap && !deadlineGap) return null;
+  return { budgets, deadlines, budgetGap, deadlineGap, budgetRatio, deadlineDays };
+}
+
+/** PATTERNS WARNING: shortcuts each founder admitted to in the blind round. */
+export function shortcutsUsed(d: Decision): { founder: Founder; shortcuts: (keyof Shortcuts)[] }[] {
+  return ballotsOf(d)
+    .map((f) => {
+      const s: Partial<Shortcuts> = d.ballots[f.id].shortcuts ?? {};
+      return { founder: f, shortcuts: (Object.keys(s) as (keyof Shortcuts)[]).filter((k) => s[k]) };
+    })
+    .filter((x) => x.shortcuts.length > 0);
 }
 
 /** Groupthink signal: every founder gives every option almost the same weighted score. */

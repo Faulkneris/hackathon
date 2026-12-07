@@ -1,4 +1,6 @@
-import type { Ballot, Decision } from "./types";
+import type { Ballot, Decision, Shortcuts } from "./types";
+
+export const noShortcuts = (): Shortcuts => ({ familiar: false, anchor: false, majority: false, gut: false });
 
 let counter = 0;
 export const uid = (prefix = "id") =>
@@ -15,7 +17,8 @@ export function blankDecision(): Decision {
       manyPeople: null,
       type: null,
       owner: "",
-      rule: "",
+      topic: "",
+      limit: "",
       condition: null,
     },
     name: "",
@@ -49,6 +52,7 @@ export function blankDecision(): Decision {
     },
     ballots: {},
     revealed: false,
+    framingStillWins: null,
     devil: null,
     record: {
       chosen: "",
@@ -71,8 +75,19 @@ function ballot(
   scores: number[][],
   evidence: string[],
   risk: [number, number, number][],
+  limits: { budget: number; deadline: string; shortcuts: Partial<Shortcuts> },
 ): Ballot {
-  const b: Ballot = { weights: {}, scores: {}, evidence: {}, prob: {}, strong: {}, weak: {} };
+  const b: Ballot = {
+    weights: {},
+    scores: {},
+    evidence: {},
+    prob: {},
+    strong: {},
+    weak: {},
+    budget: limits.budget,
+    deadline: limits.deadline,
+    shortcuts: { ...noShortcuts(), ...limits.shortcuts },
+  };
   C.forEach((c, i) => (b.weights[c] = weights[i]));
   O.forEach((o, i) => {
     b.scores[o] = {};
@@ -88,7 +103,8 @@ function ballot(
 /**
  * Invented example: 3 founders, condition Risk, already scored.
  * Weights are similar, but scores on "Long-term tech quality" for the friend
- * differ a lot -> the reveal shows a FACTS GAP.
+ * differ a lot -> the diagnosis shows an INFORMATION GAP. Their budget and
+ * deadline answers also differ a lot -> CONSTRAINTS GAP. Two shortcuts are ticked.
  */
 export function exampleDecision(): Decision {
   return {
@@ -100,7 +116,8 @@ export function exampleDecision(): Decision {
       manyPeople: true,
       type: "nonprogrammed",
       owner: "",
-      rule: "",
+      topic: "",
+      limit: "",
       condition: "risk",
     },
     name: "Hire our friend as CTO, a freelancer, or no-code for now?",
@@ -153,6 +170,7 @@ export function exampleDecision(): Decision {
           [50, 60000, -15000],
           [60, 40000, 0],
         ],
+        { budget: 9000, deadline: "2027-02-01", shortcuts: { majority: true } },
       ),
       "f-jonas": ballot(
         [25, 30, 25, 20],
@@ -171,6 +189,7 @@ export function exampleDecision(): Decision {
           [45, 60000, -15000],
           [55, 40000, 0],
         ],
+        { budget: 18000, deadline: "2027-03-15", shortcuts: { familiar: true } },
       ),
       "f-mia": ballot(
         [30, 25, 20, 25],
@@ -189,9 +208,11 @@ export function exampleDecision(): Decision {
           [55, 60000, -15000],
           [65, 40000, 0],
         ],
+        { budget: 5000, deadline: "2027-01-15", shortcuts: {} },
       ),
     },
     revealed: false,
+    framingStillWins: null,
     devil: null,
     record: {
       chosen: "",
