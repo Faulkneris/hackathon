@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { SIM, breakPoints, snapshot, type Mode } from "@/lib/sim";
+import { founderLoad, founders } from "@/lib/calc";
 import type { Signal } from "@/lib/health";
 import type { Team } from "@/lib/types";
 import { Button, Card, Segmented } from "./ui";
@@ -18,19 +19,52 @@ export function Overview({ t, go }: { t: Team; go: (v: number) => void; signals:
   const over = s.hours > SIM.limit;
   const pct = ((n - SIM.min) / (SIM.max - SIM.min)) * 100;
 
+  // Real team: busiest founder now vs. after every possible hand-off.
+  const loads = founders(t).map((f) => {
+    const l = founderLoad(t, f);
+    return { f, now: l.hours, after: l.hours - l.handOff.filter((x) => x.handTo).reduce((a, x) => a + x.hours, 0) };
+  });
+  const top = loads.reduce<(typeof loads)[number] | null>((b, x) => (!b || x.now > b.now ? x : b), null);
+
   return (
     <div className="mx-auto w-full max-w-[760px] space-y-6 pt-2">
       <header>
-        <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-bad">The problem</p>
-        <h1 className="mt-2 text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[44px]">
-          As the start-up grows, the founders become the bottleneck.
-        </h1>
-        <p className="mt-3 text-[16px] leading-relaxed text-muted">
-          Every new hire asks a founder. At 25 people the busiest founder works <b className="text-fg">{snapshot(SIM.max, "asis").hours} h a week</b>. Outgrow fixes
-          it with one boss per person, clear roles and handed-off tasks.
+        <h1 className="text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[46px]">Stop being the bottleneck.</h1>
+        <p className="mt-3 text-[17px] leading-relaxed text-muted">
+          Outgrow tells every hire <b className="text-fg">who their boss is</b>, <b className="text-fg">what their goal is</b> and{" "}
+          <b className="text-fg">what they decide alone</b>, so the founders get their week back.
         </p>
       </header>
 
+      {top && (
+        <Card>
+          <p className="text-[13px] text-muted">
+            {top.f.name}, founder of {t.company || "your start-up"}
+          </p>
+          <div className="mt-2 flex items-center gap-4 sm:gap-6">
+            <div>
+              <p className="text-[12px] font-medium text-faint">Today</p>
+              <p className={`num text-[44px] font-semibold leading-none tracking-[-0.04em] sm:text-[56px] ${top.now > SIM.limit ? "text-bad" : ""}`}>{top.now} h</p>
+            </div>
+            <ArrowRight size={28} className="mt-5 shrink-0 text-faint" />
+            <div>
+              <p className="text-[12px] font-medium text-faint">With Outgrow</p>
+              <p className="num text-[44px] font-semibold leading-none tracking-[-0.04em] text-good sm:text-[56px]">{top.after} h</p>
+            </div>
+            <p className="ml-auto hidden text-right text-[13px] text-muted sm:block">
+              hours a week
+              <br />
+              limit {SIM.limit} h
+            </p>
+          </div>
+        </Card>
+      )}
+
+      <Button className="!h-12 w-full !text-[15px] sm:w-auto sm:!px-6" onClick={() => go(1)}>
+        Fix it for {t.company || "your team"} <ArrowRight size={16} />
+      </Button>
+
+      <p className="pt-4 text-[15px] font-semibold tracking-[-0.01em]">Every new hire makes it worse</p>
       <Card className="!p-0">
         <div className="flex flex-wrap items-end justify-between gap-4 p-5 pb-0">
           <div>
@@ -96,9 +130,6 @@ export function Overview({ t, go }: { t: Team; go: (v: number) => void; signals:
         </p>
       </Card>
 
-      <Button className="!h-12 w-full !text-[15px] sm:w-auto sm:!px-6" onClick={() => go(1)}>
-        Fix it for {t.company || "your team"} <ArrowRight size={16} />
-      </Button>
     </div>
   );
 }
