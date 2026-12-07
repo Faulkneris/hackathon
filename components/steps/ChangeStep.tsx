@@ -51,6 +51,7 @@ export function ChangeStep({ t, set }: StepProps) {
                     ) : null}
                   </div>
                 ))}
+                {!ph.steps.some((s) => s.fixes.length) && <p className="px-1 pb-1 text-[12px] text-faint">Nothing to do in this phase.</p>}
               </div>
             </div>
           ))}

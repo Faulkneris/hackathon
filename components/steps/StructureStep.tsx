@@ -50,7 +50,7 @@ export function StructureStep({ t, set }: StepProps) {
                     </div>
                     <span className="w-[74px] text-right leading-tight">
                       <span className={`num block text-[16px] font-semibold ${l.overloaded ? "text-bad" : ""}`}>{l.hours} h</span>
-                      {l.handedHours > 0 && <span className="num block text-[11px] text-faint line-through">{f.hours} h</span>}
+                      {l.handedHours > 0 && <span className="num block text-[11px] text-faint line-through">{l.hours + l.handedHours} h</span>}
                     </span>
                   </li>
                 );
@@ -135,9 +135,12 @@ export function StructureStep({ t, set }: StepProps) {
                 <Select label="Founder" value={k.founderId} options={founders(t).map((f) => ({ value: f.id, label: f.name }))} onChange={(v) => upd(k.id, { founderId: v, decider: k.decider === k.founderId ? v : k.decider })} />
                 <label className="flex cursor-pointer items-center justify-between rounded-[12px] bg-surface2 px-3 py-2.5 ring-1 ring-line">
                   <span className="text-[13px] font-medium">Could a hire do it?</span>
-                  <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--accent))]" checked={k.hireCould} onChange={(e) => upd(k.id, { hireCould: e.target.checked })} />
+                  <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--accent))]" checked={k.hireCould} onChange={(e) =>
+                      // A task only a founder can do goes back to the founder to decide.
+                      upd(k.id, e.target.checked ? { hireCould: true } : { hireCould: false, decider: k.decider === k.handTo ? k.founderId : k.decider })
+                    } />
                 </label>
-                {k.hireCould && <Select label="Hand to" value={k.handTo} options={hireOpts} onChange={(v) => upd(k.id, { handTo: v })} />}
+                {k.hireCould && <Select label="Hand to" value={k.handTo} options={hireOpts} onChange={(v) => upd(k.id, { handTo: v, decider: k.decider === k.handTo ? k.founderId : k.decider })} />}
                 <Select label="Who decides alone?" value={k.decider} options={allOpts} onChange={(v) => upd(k.id, { decider: v })} />
                 {k.hireCould && !isHandedOff(k) && (
                   <div className="rounded-[12px] bg-warnsoft px-3 py-2.5 text-[13px] leading-snug text-warn">

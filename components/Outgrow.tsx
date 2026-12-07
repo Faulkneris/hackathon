@@ -28,9 +28,9 @@ export const VIEWS = [
 ];
 
 const GUIDE: Record<number, { how: string; done: string }> = {
-  1: { how: "Click a red name and keep one manager.", done: "Everyone has one boss." },
+  1: { how: "Click a red name and keep one manager; give anyone without a manager one.", done: "Everyone has one boss." },
   2: { how: "Click an amber task and hand it to a hire.", done: "Founders are under 50 h." },
-  3: { how: "Give every Key Result a number and a date.", done: "Every goal is measurable." },
+  3: { how: "Give every hire a goal, and every Key Result a number and a date.", done: "Every goal is measurable." },
   4: { how: "Click a red name and switch to the recommended style.", done: "Everyone is led the right way." },
   5: { how: "Pass the phone: each hire answers privately.", done: "No score below 3." },
   6: { how: "Do the fixes in order, then copy the plan.", done: "Everyone is on board." },

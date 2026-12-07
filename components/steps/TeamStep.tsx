@@ -7,7 +7,7 @@ import type { Person as P, StepProps } from "@/lib/types";
 import { Avatar, Button, Card, CardHead, Label, Person, Split, Text, focusDetail } from "../ui";
 
 export function TeamStep({ t, set }: StepProps) {
-  const firstIssue = hires(t).find((h) => h.reportsTo.length > 1)?.id ?? t.people[0]?.id ?? "";
+  const firstIssue = hires(t).find((h) => h.reportsTo.length !== 1)?.id ?? t.people[0]?.id ?? "";
   const [sel, setSelRaw] = useState(firstIssue);
   const setSel = (id: string) => {
     setSelRaw(id);
