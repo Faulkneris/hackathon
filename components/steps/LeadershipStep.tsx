@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { dLevel, hires, leadOf, neededStyle, styleLabel } from "@/lib/calc";
+import { dLevel, hires, leadOf, neededStyle, styleLabel, switchStyle } from "@/lib/calc";
 import { COMMITMENT, COMPETENCE, D_LEVELS, STYLES } from "@/lib/theory";
 import type { Style } from "@/lib/theory";
 import type { Lead, StepProps } from "@/lib/types";
@@ -17,8 +17,9 @@ export function LeadershipStep({ t, set }: StepProps) {
   const h = hs.find((x) => x.id === sel) ?? hs[0];
   const wrong = hs.filter((x) => neededStyle(leadOf(t, x.id)) !== leadOf(t, x.id).current);
   const applyAll = () =>
-    set((x) => ({ ...x, lead: Object.fromEntries(Object.entries(x.lead).map(([id, l]) => [id, { ...l, current: neededStyle(l) }])) }));
+    set((x) => ({ ...x, lead: Object.fromEntries(Object.entries(x.lead).map(([id, l]) => [id, switchStyle(l, neededStyle(l))])) }));
   const upd = (id: string, patch: Partial<Lead>) => set((x) => ({ ...x, lead: { ...x.lead, [id]: { ...leadOf(x, id), ...patch } } }));
+  const setStyle = (id: string, to: Style) => set((x) => ({ ...x, lead: { ...x.lead, [id]: switchStyle(leadOf(x, id), to) } }));
   const styleOpts = (Object.keys(STYLES) as Style[]).map((s) => ({ value: s, label: styleLabel(s) }));
   if (!h) return <Card>Add hires in step 1 first.</Card>;
   const l = leadOf(t, h.id);
@@ -107,11 +108,11 @@ export function LeadershipStep({ t, set }: StepProps) {
                 <b className="text-fg">This week:</b> {STYLES[need].week}
               </p>
             </div>
-            <Select label="Style you use now" value={l.current} options={styleOpts} onChange={(v) => upd(h.id, { current: v as Style })} />
+            <Select label="Style you use now" value={l.current} options={styleOpts} onChange={(v) => setStyle(h.id, v as Style)} />
             {l.current !== need && (
               <button
                 type="button"
-                onClick={() => upd(h.id, { current: need })}
+                onClick={() => setStyle(h.id, need)}
                 className="w-full rounded-[12px] bg-badsoft px-3 py-2.5 text-left text-[13px] leading-snug text-bad"
               >
                 Switch {h.name} from {styleLabel(l.current)} to <b>{styleLabel(need)}</b> →

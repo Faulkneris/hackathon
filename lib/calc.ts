@@ -67,6 +67,12 @@ export function neededStyle(l: Lead): Style {
 }
 export const styleLabel = (s: Style) => `${s} ${STYLES[s].name}`;
 
+// Change the style someone is led with, remembering the original so the plan keeps the switch.
+export function switchStyle(l: Lead, to: Style): Lead {
+  const was = l.was ?? l.current;
+  return { ...l, current: to, was: was === to ? undefined : was };
+}
+
 // ---------- Pulse ----------
 export function pulseAverages(t: Team) {
   const answers = hires(t)
@@ -105,6 +111,13 @@ export function collectFixes(t: Team): Fix[] {
         from: "Structure",
         text: `${FAYOL.divisionOfWork.title}: "${x.task}" (${x.hours} h) from ${f.name} to ${x.handTo ? nameOf(t, x.handTo) : "a hire"}, and let them decide it.`,
       });
+    // Hand-offs agreed in the app still have to happen in real life, so they stay in the plan.
+    for (const x of l.handed)
+      out.push({
+        kotter: FIX_KOTTER.handOff,
+        from: "Structure",
+        text: `Hand over "${x.task}" (${x.hours} h) from ${f.name} to ${nameOf(t, x.handTo)}; ${nameOf(t, x.handTo)} decides it from now on.`,
+      });
   }
   for (const h of multiBoss(t))
     out.push({
@@ -127,11 +140,13 @@ export function collectFixes(t: Team): Fix[] {
     const l = t.lead[h.id];
     if (!l) continue;
     const need = neededStyle(l);
-    if (need !== l.current)
+    // Before any switch: from the current style. After a switch in the app: from the original one.
+    const from = l.was ?? l.current;
+    if (need !== from)
       out.push({
         kotter: FIX_KOTTER.styleMismatch,
         from: "Leadership",
-        text: `Switch ${h.name} from ${styleLabel(l.current)} to ${styleLabel(need)}: ${STYLES[need].week}`,
+        text: `Switch ${h.name} from ${styleLabel(from)} to ${styleLabel(need)}: ${STYLES[need].week}`,
       });
   }
 
