@@ -49,7 +49,15 @@ const bossA = (i: number) => [i % 3, ...(i % 5 === 4 ? [(i + 1) % 3] : [])];
 const parentB = (i: number): { kind: "f" | "h"; id: number } =>
   i < LEADS ? { kind: "f", id: Math.min(2, Math.floor((i * 3) / LEADS)) } : { kind: "h", id: (i - LEADS) % LEADS };
 
-export function TeamField({ progress, className = "" }: { progress: React.MutableRefObject<number>; className?: string }) {
+export function TeamField({
+  progress,
+  className = "",
+  centered = false,
+}: {
+  progress: React.MutableRefObject<number>;
+  className?: string;
+  centered?: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -81,10 +89,10 @@ export function TeamField({ progress, className = "" }: { progress: React.Mutabl
       const heat = Math.max(0, Math.min(1, (hours - 46) / 24)) * (1 - re);
 
       // stage: wide screens put the figure right of the headline
-      const wide = w > 900;
+      const wide = w > 900 && !centered;
       const cx = wide ? w * 0.68 : w * 0.5;
-      const cy = wide ? h * 0.52 : h * 0.76;
-      const R = wide ? Math.min(w * 0.26, h * 0.4) : Math.min(w * 0.4, h * 0.17);
+      const cy = centered ? h * 0.5 : wide ? h * 0.52 : h * 0.76;
+      const R = centered ? Math.min(w * 0.42, h * 0.42) : wide ? Math.min(w * 0.26, h * 0.4) : Math.min(w * 0.4, h * 0.17);
       const at = (a: P, b: P) => ({ x: cx + lerp(a.x, b.x, re) * R, y: cy + lerp(a.y, b.y, re) * R });
 
       // starfield
@@ -176,7 +184,7 @@ export function TeamField({ progress, className = "" }: { progress: React.Mutabl
       window.removeEventListener("scroll", kick);
       window.removeEventListener("resize", kick);
     };
-  }, [progress]);
+  }, [progress, centered]);
 
   return <canvas ref={ref} aria-hidden className={`pointer-events-none h-full w-full ${className}`} />;
 }

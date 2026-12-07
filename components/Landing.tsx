@@ -8,6 +8,8 @@ import { founderLoad, founders } from "@/lib/calc";
 import { exampleTeam } from "@/lib/example";
 import { Logo } from "./Outgrow";
 import { TeamField } from "./TeamField";
+import { AmbientField, MiniGoal, MiniHandoff, MiniOrg, MiniPhases, MiniPulse, MiniStyles, Reveal, WeekBars, useCount, useInView } from "./LandingVisuals";
+import type { BreakPoint } from "@/lib/sim";
 
 // Premium dark, always (design-engine dark recipe): near-black canvas, white tiers, hairlines, one red for "overloaded".
 const DARK = {
@@ -103,6 +105,7 @@ export default function Landing() {
 
   // Hero story: the team grows 5 -> 25 (founders overload), then Outgrow rewires it.
   const story = useScrollProgress<HTMLElement>();
+  const done = useRef(1);
   const sp = story.p;
   const grow = clamp(sp / 0.55);
   const re = clamp((sp - 0.62) / 0.3);
@@ -125,6 +128,7 @@ export default function Landing() {
     {
       icon: Users,
       name: "Team",
+      visual: <MiniOrg />,
       theory: "Fayol · unity of command",
       does: "Draws the org chart and flags anyone with two bosses.",
       get: "One manager per person.",
@@ -132,6 +136,7 @@ export default function Landing() {
     {
       icon: Network,
       name: "Hand off",
+      visual: <MiniHandoff />,
       theory: "Fayol · division of work & authority",
       does: "Lists every task the founders still do and who could take it.",
       get: "Founders under 50 h a week.",
@@ -139,6 +144,7 @@ export default function Landing() {
     {
       icon: Target,
       name: "Goals",
+      visual: <MiniGoal />,
       theory: "OKRs",
       does: "Writes one objective per person and checks each Key Result has a number and a date.",
       get: "Everyone knows what “good” means.",
@@ -146,6 +152,7 @@ export default function Landing() {
     {
       icon: Compass,
       name: "Leadership",
+      visual: <MiniStyles />,
       theory: "Situational leadership (Hersey & Blanchard)",
       does: "Rates each hire’s skill and motivation and recommends a style: direct, coach, support or delegate.",
       get: "Each person led the way they need.",
@@ -153,6 +160,7 @@ export default function Landing() {
     {
       icon: HeartPulse,
       name: "Pulse",
+      visual: <MiniPulse />,
       theory: "Hawthorne studies → psychological safety",
       does: "Each hire answers 5 private questions on the phone; founders see only the averages.",
       get: "Problems heard before people quit.",
@@ -160,6 +168,7 @@ export default function Landing() {
     {
       icon: Route,
       name: "Change plan",
+      visual: <MiniPhases />,
       theory: "Lewin · Kotter · ADKAR",
       does: "Puts every fix in the right order and shows who is not on board yet.",
       get: "A plan to paste into the team chat.",
@@ -176,7 +185,8 @@ export default function Landing() {
   );
 
   return (
-    <div className="min-h-screen bg-bg text-fg" style={DARK}>
+    <div className="relative min-h-screen bg-bg text-fg" style={DARK}>
+      <AmbientField />
       {/* Nav */}
       <header className="fixed inset-x-0 top-0 z-30 border-b border-white/[.06] bg-bg/60 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1080px] items-center justify-between px-5 py-3">
@@ -200,7 +210,7 @@ export default function Landing() {
       </header>
 
       {/* Hero: pinned stage, the team grows under the headline */}
-      <section ref={story.ref} className="relative h-[320vh]">
+      <section ref={story.ref} className="relative z-10 h-[320vh]">
         <div className="sticky top-0 h-[100svh] overflow-hidden">
           <TeamField progress={story.value} className="absolute inset-0" />
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_20%_45%,rgb(8_9_10/.85),transparent_70%)]" />
@@ -262,141 +272,258 @@ export default function Landing() {
         </div>
       </section>
 
-      <main className="mx-auto max-w-[1080px] px-5">
+      <main className="relative z-10 mx-auto max-w-[1080px] px-5">
         {/* Problem */}
-        <section id="problem" className="scroll-mt-20 border-t border-line py-24">
-          <p className={`text-[length:calc(13px*var(--fs))] font-semibold uppercase tracking-[0.08em] text-bad`}>The problem</p>
-          <h2 className={`mt-2 max-w-[760px] text-[length:calc(32px*var(--fs))] font-[550] leading-tight tracking-[-0.035em]`}>
-            At 5 people, everyone just asks the founders. At 25, that breaks.
-          </h2>
-          <LitText
-            className="mt-8 max-w-[900px] text-[length:calc(26px*var(--fs))] font-[500] leading-[1.25] tracking-[-0.02em] sm:text-[length:calc(36px*var(--fs))]"
-            text="Every new hire adds questions, decisions and approvals that land on the founders. The founders drown, and the mostly Gen Z team gets unclear roles, mixed orders from two bosses and almost no feedback. Good people leave."
-          />
-          <div className="mt-8 grid gap-3 sm:grid-cols-3">
+        <section id="problem" className="scroll-mt-20 py-24">
+          <Reveal>
+            <p className="text-[length:calc(13px*var(--fs))] font-semibold uppercase tracking-[0.08em] text-bad">The problem</p>
+            <h2 className="mt-2 max-w-[760px] text-[length:calc(32px*var(--fs))] font-[550] leading-tight tracking-[-0.035em]">
+              At 5 people, everyone just asks the founders. At 25, that breaks.
+            </h2>
+          </Reveal>
+          <div className="relative mt-8 overflow-hidden rounded-[22px] border border-white/[.08] bg-surface/80 shadow-[inset_0_1px_0_rgba(255,255,255,.05),0_24px_60px_-30px_rgba(0,0,0,.8)] backdrop-blur-sm p-6 sm:p-10">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,.09)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(80%_90%_at_85%_100%,#000,transparent_70%)]" />
+            <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgba(255,92,80,.14),transparent)]" />
+            <LitText
+              className="relative max-w-[880px] text-[length:calc(24px*var(--fs))] font-[500] leading-[1.25] tracking-[-0.02em] sm:text-[length:calc(34px*var(--fs))]"
+              text="Every new hire adds questions, decisions and approvals that land on the founders. The founders drown, and the mostly Gen Z team gets unclear roles, mixed orders from two bosses and almost no feedback. Good people leave."
+            />
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
             {[
               { n: 5, h: at(5), t: "Busy but fine" },
               { n: 12, h: at(12), t: "Over the 50 h limit" },
               { n: 25, h: at(25), t: "Nothing moves without a founder" },
-            ].map((x) => (
-              <div key={x.n} className="rounded-[18px] border border-white/[.08] bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,.04)] p-5">
-                <p className={`text-[length:calc(13px*var(--fs))] text-muted`}>At {x.n} people, the busiest founder works</p>
-                <p className={`num mt-2 text-[length:calc(44px*var(--fs))] font-semibold leading-none tracking-[-0.04em] ${x.h > SIM.limit ? "text-bad" : ""}`}>
-                  {x.h} h
-                </p>
-                <p className={`mt-2 text-[length:calc(14px*var(--fs))] font-medium ${x.h > SIM.limit ? "text-bad" : "text-good"}`}>{x.t}</p>
-              </div>
+            ].map((x, i) => (
+              <Reveal key={x.n} delay={i * 120}>
+                <StatCard n={x.n} h={x.h} t={x.t} />
+              </Reveal>
             ))}
           </div>
-          <div className="mt-8 rounded-[18px] border border-white/[.08] bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,.04)] p-5">
-            <p className={`text-[length:calc(15px*var(--fs))] font-semibold`}>What breaks, and when</p>
-            <ol className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-              {bps.map((b) => (
-                <li key={b.id} className="flex gap-3">
-                  <span className={`num w-10 shrink-0 text-[length:calc(15px*var(--fs))] font-semibold text-bad`}>{b.at}</span>
-                  <span>
-                    <span className={`block text-[length:calc(15px*var(--fs))] font-medium`}>{b.title}</span>
-                    <span className={`block text-[length:calc(13px*var(--fs))] text-muted`}>{b.symptom}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <p className={`mt-4 text-[length:calc(12px*var(--fs))] text-faint`}>
-              Numbers are people on the team. From Outgrow’s growth model: 3 founders, 2 h a week per direct report.
-            </p>
-          </div>
+          <Reveal className="mt-4">
+            <Breaks bps={bps} />
+          </Reveal>
         </section>
 
         {/* How */}
-        <section id="how" className="scroll-mt-20 border-t border-line py-24">
-          <p className={`text-[length:calc(13px*var(--fs))] font-semibold uppercase tracking-[0.08em] text-accentfg`}>How Outgrow works</p>
-          <h2 className={`mt-2 max-w-[760px] text-[length:calc(32px*var(--fs))] font-[550] leading-tight tracking-[-0.035em]`}>
-            Six short steps. Each one is a management model from the course.
-          </h2>
-          <p className={`mt-4 max-w-[720px] text-[length:calc(17px*var(--fs))] leading-relaxed text-muted`}>
-            You enter your team once. Outgrow finds the problems, suggests the fix, and you apply it with one click.
-          </p>
-          <ol className="mt-12 border-b border-white/[.08]">
+        <section id="how" className="scroll-mt-20 py-24">
+          <Reveal>
+            <p className="text-[length:calc(13px*var(--fs))] font-semibold uppercase tracking-[0.08em] text-accentfg">How Outgrow works</p>
+            <h2 className="mt-2 max-w-[760px] text-[length:calc(32px*var(--fs))] font-[550] leading-tight tracking-[-0.035em]">
+              Six short steps. Each one is a management model from the course.
+            </h2>
+            <p className="mt-4 max-w-[720px] text-[length:calc(17px*var(--fs))] leading-relaxed text-muted">
+              You enter your team once. Outgrow finds the problems, suggests the fix, and you apply it with one click.
+            </p>
+          </Reveal>
+          <ol className="mt-10 grid gap-4 lg:grid-cols-3">
             {steps.map((s, i) => (
-              <li
-                key={s.name}
-                className="group grid gap-3 border-t border-white/[.08] py-7 transition-colors hover:bg-white/[.02] md:grid-cols-[88px_minmax(0,1.1fr)_minmax(0,1fr)] md:gap-8"
-              >
-                <span className="num font-mono text-[length:calc(13px*var(--fs))] text-faint">0{i + 1}</span>
-                <span>
-                  <span className="flex items-center gap-3 text-[length:calc(28px*var(--fs))] font-[550] leading-none tracking-[-0.03em] sm:text-[length:calc(36px*var(--fs))]">
-                    {s.name}
-                    <s.icon size={20} className="text-faint transition-colors group-hover:text-fg" aria-hidden />
-                  </span>
-                  <span className="mt-2 block text-[length:calc(13px*var(--fs))] font-medium text-faint">{s.theory}</span>
-                </span>
-                <span>
-                  <span className="block text-[length:calc(15px*var(--fs))] leading-snug text-muted">{s.does}</span>
-                  <span className="mt-2 flex items-center gap-2 text-[length:calc(15px*var(--fs))] font-medium text-good">
-                    <Check size={16} /> {s.get}
-                  </span>
-                </span>
+              <li key={s.name} className={[0, 3, 5].includes(i) ? "lg:col-span-2" : ""}>
+                <Reveal delay={(i % 3) * 100} className="h-full">
+                  <div className="group relative flex h-full flex-col overflow-hidden rounded-[22px] border border-white/[.08] bg-surface/80 shadow-[inset_0_1px_0_rgba(255,255,255,.05),0_24px_60px_-30px_rgba(0,0,0,.8)] backdrop-blur-sm transition-colors hover:border-white/[.16]">
+                    <div className="relative flex min-h-[150px] items-center justify-center border-b border-white/[.06] bg-[linear-gradient(180deg,rgba(255,255,255,.03),transparent)] p-5">
+                      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,.06)_1px,transparent_1px)] [background-size:16px_16px] [mask-image:linear-gradient(#000,transparent)]" />
+                      <div className={`relative w-full ${[0, 3, 5].includes(i) ? "max-w-[360px]" : "max-w-[260px]"}`}>{s.visual}</div>
+                    </div>
+                    <div className="flex flex-1 flex-col p-5">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-[length:calc(24px*var(--fs))] font-[550] tracking-[-0.03em]">{s.name}</span>
+                        <span className="num font-mono text-[length:calc(12px*var(--fs))] text-faint">0{i + 1}</span>
+                      </div>
+                      <span className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-white/[.06] px-2.5 py-1 text-[length:calc(12px*var(--fs))] font-medium text-accentfg">
+                        <s.icon size={13} aria-hidden /> {s.theory}
+                      </span>
+                      <p className="mt-3 flex-1 text-[length:calc(14px*var(--fs))] leading-snug text-muted">{s.does}</p>
+                      <p className="mt-3 flex items-center gap-2 text-[length:calc(14px*var(--fs))] font-medium text-good">
+                        <Check size={15} /> {s.get}
+                      </p>
+                    </div>
+                  </div>
+                </Reveal>
               </li>
             ))}
           </ol>
         </section>
 
         {/* Example */}
-        <section id="example" className="scroll-mt-20 border-t border-line py-24">
-          <p className={`text-[length:calc(13px*var(--fs))] font-semibold uppercase tracking-[0.08em] text-good`}>Example</p>
-          <h2 className={`mt-2 max-w-[760px] text-[length:calc(32px*var(--fs))] font-[550] leading-tight tracking-[-0.035em]`}>
-            {team.company}: {team.people.length} people, 3 founders, one exhausted CEO.
-          </h2>
-          <div className="mt-8 grid items-center gap-6 rounded-[18px] border border-white/[.08] bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,.04)] p-6 md:grid-cols-[auto_1fr]">
-            <div className="flex items-center gap-5">
-              <div>
-                <p className={`text-[length:calc(13px*var(--fs))] text-muted`}>{mia.f.name} today</p>
-                <p className={`num text-[length:calc(56px*var(--fs))] font-semibold leading-none tracking-[-0.04em] text-bad`}>{mia.l.hours} h</p>
-              </div>
-              <ArrowRight size={30} className="text-faint" />
-              <div>
-                <p className={`text-[length:calc(13px*var(--fs))] text-muted`}>After Outgrow</p>
-                <p className={`num text-[length:calc(56px*var(--fs))] font-semibold leading-none tracking-[-0.04em] text-good`}>{miaAfter} h</p>
-              </div>
-            </div>
-            <ul className={`space-y-2 text-[length:calc(15px*var(--fs))] md:border-l md:border-line md:pl-6`}>
-              <li>
-                <b>{mia.l.handOff.length} tasks</b> handed to hires, like social media, customer DMs and invoices
-              </li>
-              <li>
-                <b>Leo</b> stops taking orders from two founders
-              </li>
-              <li>
-                Every hire gets <b>a goal with a number and a date</b>
-              </li>
-              <li>
-                A <b>change plan</b> in the right order, ready to share
-              </li>
-            </ul>
-          </div>
-          <p className={`mt-3 text-[length:calc(12px*var(--fs))] text-faint`}>Loopa and its team are invented example data.</p>
-        </section>
-
-        {/* Final CTA */}
-        <section className="border-t border-line py-32 text-center">
-          <h2
-            className={`mx-auto max-w-[800px] text-[length:calc(48px*var(--fs))] font-[550] leading-none tracking-[-0.045em] sm:text-[length:calc(88px*var(--fs))]`}
-          >
-            See it in action.
-          </h2>
-          <p className={`mx-auto mt-4 max-w-[560px] text-[length:calc(17px*var(--fs))] leading-relaxed text-muted`}>
-            Outgrow opens with the Loopa example already loaded. Hand off Mia’s tasks and watch her hours drop. It takes about two minutes.
-          </p>
-          <div className="mt-8">{cta(true)}</div>
-          <p className={`mt-3 text-[length:calc(13px*var(--fs))] text-faint`}>Free, no sign-up, runs in the browser. Data stays on your device.</p>
+        <section id="example" className="scroll-mt-20 py-24">
+          <Reveal>
+            <p className="text-[length:calc(13px*var(--fs))] font-semibold uppercase tracking-[0.08em] text-good">Example</p>
+            <h2 className="mt-2 max-w-[760px] text-[length:calc(32px*var(--fs))] font-[550] leading-tight tracking-[-0.035em]">
+              {team.company}: {team.people.length} people, 3 founders, one exhausted CEO.
+            </h2>
+          </Reveal>
+          <ExampleBox name={mia.f.name} before={mia.l.hours} after={miaAfter} tasks={mia.l.handOff.length} />
+          <p className="mt-3 text-[length:calc(12px*var(--fs))] text-faint">Loopa and its team are invented example data.</p>
         </section>
       </main>
 
-      <footer className="border-t border-line py-6">
+      {/* Final CTA: the rewired team glows behind it */}
+      <section className="relative z-10 overflow-hidden border-t border-white/[.06] py-40 text-center">
+        <TeamField progress={done} centered className="absolute inset-0 opacity-60" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_40%_at_50%_50%,rgb(8_9_10/.9),transparent)]" />
+        <Reveal className="relative px-5">
+          <h2 className="mx-auto max-w-[800px] text-[length:calc(48px*var(--fs))] font-[550] leading-none tracking-[-0.045em] sm:text-[length:calc(88px*var(--fs))]">
+            See it in action.
+          </h2>
+          <p className="mx-auto mt-4 max-w-[560px] text-[length:calc(17px*var(--fs))] leading-relaxed text-muted">
+            Outgrow opens with the Loopa example already loaded. Hand off Mia’s tasks and watch her hours drop. It takes about two minutes.
+          </p>
+          <div className="mt-8">{cta(true)}</div>
+          <p className="mt-3 text-[length:calc(13px*var(--fs))] text-faint">Free, no sign-up, runs in the browser. Data stays on your device.</p>
+        </Reveal>
+      </section>
+
+      <footer className="relative z-10 border-t border-white/[.06] py-6">
         <p className={`mx-auto max-w-[1080px] px-5 text-[length:calc(12px*var(--fs))] text-faint`}>
           Outgrow · ISM University of Management and Economics · MNG296 hackathon, challenge E3
         </p>
       </footer>
+    </div>
+  );
+}
+
+const BOX =
+  "rounded-[22px] border border-white/[.08] bg-surface/80 shadow-[inset_0_1px_0_rgba(255,255,255,.05),0_24px_60px_-30px_rgba(0,0,0,.8)] backdrop-blur-sm";
+
+function StatCard({ n, h, t }: { n: number; h: number; t: string }) {
+  const { ref, seen } = useInView<HTMLDivElement>(0.4);
+  const v = useCount(40, h, seen);
+  const bad = h > SIM.limit;
+  return (
+    <div ref={ref} className={`relative overflow-hidden ${BOX} p-5`}>
+      {bad && (
+        <div className="pointer-events-none absolute -bottom-16 -right-10 h-40 w-40 rounded-full bg-[radial-gradient(closest-side,rgba(255,92,80,.16),transparent)]" />
+      )}
+      <div className="flex items-center justify-between">
+        <p className="text-[length:calc(13px*var(--fs))] text-muted">At {n} people, the busiest founder works</p>
+      </div>
+      <p className={`num mt-2 text-[length:calc(44px*var(--fs))] font-semibold leading-none tracking-[-0.04em] ${bad ? "text-bad" : ""}`}>{v} h</p>
+      <WeekBars hours={h} on={seen} bad={bad} />
+      <p className={`mt-3 text-[length:calc(14px*var(--fs))] font-medium ${bad ? "text-bad" : "text-good"}`}>{t}</p>
+    </div>
+  );
+}
+
+function Breaks({ bps }: { bps: BreakPoint[] }) {
+  const { ref, seen } = useInView<HTMLDivElement>(0.3);
+  const pos = (n: number) => `${((n - 5) / 20) * 100}%`;
+  return (
+    <div ref={ref} className={`${BOX} p-5 sm:p-7`}>
+      <p className="text-[length:calc(15px*var(--fs))] font-semibold">What breaks, and when</p>
+      {/* 5 -> 25 track */}
+      <div className="relative mx-2 mb-2 mt-10 h-10">
+        <div className="absolute inset-x-0 top-1/2 h-px bg-white/10" />
+        <div
+          className="absolute left-0 top-1/2 h-px bg-gradient-to-r from-white/50 via-bad to-bad transition-[width] duration-[1600ms] ease-[cubic-bezier(.2,.8,.2,1)]"
+          style={{ width: seen ? "100%" : "0%" }}
+        />
+        {[5, 25].map((n) => (
+          <span
+            key={n}
+            className="num absolute top-full -translate-x-1/2 pt-1 font-mono text-[length:calc(11px*var(--fs))] text-faint"
+            style={{ left: pos(n) }}
+          >
+            {n}
+          </span>
+        ))}
+        {bps.map((b, i) => (
+          <span
+            key={b.id}
+            className={`absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition-all duration-500 ${seen ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}
+            style={{ left: pos(b.at), transitionDelay: `${300 + i * 180}ms` }}
+          >
+            <span className="num absolute -top-6 font-mono text-[length:calc(11px*var(--fs))] font-semibold text-bad">{b.at}</span>
+            <span className="h-3 w-3 rounded-full border-2 border-bad bg-bg shadow-[0_0_0_4px_rgba(255,92,80,.12)]" />
+          </span>
+        ))}
+      </div>
+      <ol className="mt-8 grid gap-3 sm:grid-cols-2">
+        {bps.map((b) => (
+          <li key={b.id} className="flex gap-3 rounded-[14px] bg-white/[.03] p-3 ring-1 ring-white/[.05]">
+            <span className="num w-8 shrink-0 text-[length:calc(15px*var(--fs))] font-semibold text-bad">{b.at}</span>
+            <span>
+              <span className="block text-[length:calc(15px*var(--fs))] font-medium">{b.title}</span>
+              <span className="block text-[length:calc(13px*var(--fs))] text-muted">{b.symptom}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 text-[length:calc(12px*var(--fs))] text-faint">
+        Numbers are people on the team. From Outgrow’s growth model: 3 founders, 2 h a week per direct report.
+      </p>
+    </div>
+  );
+}
+
+function ExampleBox({ name, before, after, tasks }: { name: string; before: number; after: number; tasks: number }) {
+  const { ref, seen } = useInView<HTMLDivElement>(0.4);
+  const v = useCount(before, after, seen, 2200);
+  const pct = (x: number) => `${(x / 75) * 100}%`;
+  return (
+    <div ref={ref} className={`relative mt-8 overflow-hidden ${BOX}`}>
+      <div
+        className="pointer-events-none absolute -left-20 top-0 h-full w-[60%] transition-[background] duration-[2200ms]"
+        style={{ background: `radial-gradient(closest-side, ${seen ? "rgba(126,224,168,.10)" : "rgba(255,92,80,.14)"}, transparent)` }}
+      />
+      <div className="relative grid gap-6 p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
+        <div>
+          <div className="flex items-end gap-5">
+            <div>
+              <p className="text-[length:calc(13px*var(--fs))] text-muted">{name} today</p>
+              <p className="num text-[length:calc(56px*var(--fs))] font-semibold leading-none tracking-[-0.04em] text-bad">{before} h</p>
+            </div>
+            <ArrowRight size={28} className="mb-3 text-faint" />
+            <div>
+              <p className="text-[length:calc(13px*var(--fs))] text-muted">After Outgrow</p>
+              <p
+                className={`num text-[length:calc(56px*var(--fs))] font-semibold leading-none tracking-[-0.04em] ${v <= SIM.limit ? "text-good" : "text-bad"}`}
+              >
+                {v} h
+              </p>
+            </div>
+          </div>
+          {/* her week, shrinking under the 50 h line */}
+          <div className="relative mt-6 h-3 rounded-full bg-white/[.06]">
+            <div
+              className={`absolute inset-y-0 left-0 rounded-full transition-colors duration-700 ${v <= SIM.limit ? "bg-good" : "bg-bad"}`}
+              style={{ width: pct(v) }}
+            />
+            <span className="absolute -top-1.5 h-6 w-px bg-white/50" style={{ left: pct(SIM.limit) }} />
+            <span
+              className="absolute -top-6 -translate-x-1/2 font-mono text-[length:calc(10px*var(--fs))] uppercase text-faint"
+              style={{ left: pct(SIM.limit) }}
+            >
+              50 h limit
+            </span>
+          </div>
+        </div>
+        <ul className="space-y-2 text-[length:calc(15px*var(--fs))] md:border-l md:border-white/[.08] md:pl-8">
+          {[
+            <>
+              <b>{tasks} tasks</b> handed to hires, like social media, customer DMs and invoices
+            </>,
+            <>
+              <b>Leo</b> stops taking orders from two founders
+            </>,
+            <>
+              Every hire gets <b>a goal with a number and a date</b>
+            </>,
+            <>
+              A <b>change plan</b> in the right order, ready to share
+            </>,
+          ].map((x, i) => (
+            <li
+              key={i}
+              className={`flex gap-3 rounded-[12px] bg-white/[.03] px-3 py-2.5 ring-1 ring-white/[.05] transition-all duration-500 ${seen ? "translate-x-0 opacity-100" : "translate-x-3 opacity-0"}`}
+              style={{ transitionDelay: `${400 + i * 250}ms` }}
+            >
+              <Check size={16} className="mt-0.5 shrink-0 text-good" />
+              <span>{x}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
