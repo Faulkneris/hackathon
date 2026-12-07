@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { founders, hires, nameOf, uid } from "@/lib/calc";
 import type { Person as P, StepProps } from "@/lib/types";
@@ -12,9 +12,14 @@ export function TeamStep({ t, set }: StepProps) {
   const p = t.people.find((x) => x.id === sel) ?? t.people[0];
 
   const update = (id: string, patch: Partial<P>) => set((x) => ({ ...x, people: x.people.map((q) => (q.id === id ? { ...q, ...patch } : q)) }));
+  const without = <V,>(rec: Record<string, V>, id: string) => Object.fromEntries(Object.entries(rec).filter(([k]) => k !== id));
   const remove = (id: string) =>
     set((x) => ({
       ...x,
+      roles: without(x.roles, id),
+      lead: without(x.lead, id),
+      pulse: without(x.pulse, id),
+      adkar: without(x.adkar, id),
       people: x.people.filter((q) => q.id !== id).map((q) => ({ ...q, reportsTo: q.reportsTo.filter((r) => r !== id) })),
       tasks: x.tasks
         .filter((k) => k.founderId !== id)
@@ -41,10 +46,30 @@ export function TeamStep({ t, set }: StepProps) {
   };
 
   const two = hires(t).filter((h) => h.reportsTo.length > 1);
+  const noBoss = hires(t).filter((h) => h.reportsTo.length === 0);
+
+  // A hire can report to another hire (a team lead), so draw each person's own reports under them.
+  const reportsOf = (id: string) => hires(t).filter((h) => h.reportsTo.includes(id));
+  const tree = (id: string, seen: string[]): ReactNode[] =>
+    reportsOf(id)
+      .filter((h) => !seen.includes(h.id))
+      .map((h) => {
+        const sub = tree(h.id, [...seen, h.id]);
+        return (
+          <div key={h.id}>
+            <button type="button" onClick={() => setSel(h.id)} className="flex w-full items-center gap-2 text-left">
+              <Avatar name={h.name} size={22} ring={h.reportsTo.length > 1 ? "bad" : undefined} />
+              <span className={`truncate text-[13px] ${h.reportsTo.length > 1 ? "font-medium text-bad" : "text-muted"}`}>{h.name || "(no name)"}</span>
+            </button>
+            {sub.length > 0 && <div className="ml-[10px] mt-1.5 space-y-1.5 border-l border-line pl-3">{sub}</div>}
+          </div>
+        );
+      });
   const isNew = (q: P) => q.start && Date.now() - new Date(q.start).getTime() < 1000 * 60 * 60 * 24 * 90;
 
   return (
     <Split
+      focus={sel}
       main={
         <>
           <Card>
@@ -56,18 +81,26 @@ export function TeamStep({ t, set }: StepProps) {
                   <div key={f.id} className="rounded-[14px] bg-surface2 p-3 ring-1 ring-line">
                     <Person name={f.name} sub={`${team.length} direct reports`} size={32} ring={team.length > 5 ? "bad" : undefined} />
                     <div className="ml-4 mt-2 space-y-1.5 border-l border-line pl-4 pt-1">
-                      {team.map((h) => (
-                        <button key={h.id} type="button" onClick={() => setSel(h.id)} className="flex w-full items-center gap-2 text-left">
-                          <Avatar name={h.name} size={22} ring={h.reportsTo.length > 1 ? "bad" : undefined} />
-                          <span className={`truncate text-[13px] ${h.reportsTo.length > 1 ? "font-medium text-bad" : "text-muted"}`}>{h.name || "(no name)"}</span>
-                        </button>
-                      ))}
+                      {tree(f.id, [])}
                       {!team.length && <p className="text-[12px] text-faint">No reports yet</p>}
                     </div>
                   </div>
                 );
               })}
             </div>
+            {noBoss.length > 0 && (
+              <div className="mt-3 rounded-[14px] bg-warnsoft p-3 ring-1 ring-line">
+                <p className="text-[13px] font-medium text-warn">No manager yet · pick who they report to</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {noBoss.map((h) => (
+                    <button key={h.id} type="button" onClick={() => setSel(h.id)} className="flex h-7 items-center gap-1.5 rounded-full bg-surface pl-1 pr-2.5 text-[12px] font-medium ring-1 ring-line">
+                      <Avatar name={h.name} size={20} />
+                      {h.name || "(no name)"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </Card>
 
           <Card className="!px-0 !pb-1">

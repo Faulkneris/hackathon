@@ -39,7 +39,7 @@ export function health(t: Team): Signal[] {
   const mismatch = ledHires.filter((h) => neededStyle(leadOf(t, h.id)) !== leadOf(t, h.id).current).length;
 
   const p = pulseAverages(t);
-  const stuck = hires(t).filter((h) => t.adkar[h.id] && stuckAt(adkarOf(t, h.id)) >= 0).length;
+  const stuck = hires(t).filter((h) => stuckAt(adkarOf(t, h.id)) >= 0).length;
 
   return [
     {
@@ -61,7 +61,7 @@ export function health(t: Team): Signal[] {
       count: badKrs,
       value: krs ? `${krs - badKrs}/${krs}` : "—",
       label: "Measurable Key Results",
-      detail: badKrs ? `${badKrs} need a number and a date` : "All measurable",
+      detail: badKrs ? `${badKrs} need a number and a date` : krs ? "All measurable" : "No Key Results yet",
     },
     {
       view: 4,

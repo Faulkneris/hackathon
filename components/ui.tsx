@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /* ---------- Surfaces ---------- */
 
@@ -273,11 +273,22 @@ export function rowCls(active: boolean) {
   return `cursor-pointer transition-colors ${active ? "bg-accentsoft/60" : "hover:bg-surface2"}`;
 }
 
-export function Split({ main, side }: { main: ReactNode; side: ReactNode }) {
+// `focus` changes when the user picks something to edit. Below xl the side panel sits under
+// the main content, so we scroll it into view; otherwise the click looks like it did nothing.
+export function Split({ main, side, focus }: { main: ReactNode; side: ReactNode; focus?: string | null }) {
+  const sideRef = useRef<HTMLDivElement>(null);
+  const prev = useRef(focus);
+  useEffect(() => {
+    if (focus === prev.current) return;
+    prev.current = focus;
+    if (!focus || window.matchMedia("(min-width: 1280px)").matches) return;
+    const el = sideRef.current;
+    if (el && el.getBoundingClientRect().top > window.innerHeight - 80) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [focus]);
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-4">{main}</div>
-      <div className="space-y-4 xl:sticky xl:top-4">{side}</div>
+      <div ref={sideRef} className="scroll-mt-28 space-y-4 xl:sticky xl:top-4">{side}</div>
     </div>
   );
 }

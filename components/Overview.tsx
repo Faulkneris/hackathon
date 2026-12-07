@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, ClipboardCheck, SlidersHorizontal, Stethoscope } from "lucide-react";
 import { SIM, breakPoints, snapshot, type Mode } from "@/lib/sim";
 import { founderLoad, founders, hires, isMeasurable, leadOf, multiBoss, nameOf, neededStyle } from "@/lib/calc";
@@ -11,6 +11,8 @@ import { Avatar, Bar, Button, Card, CardHead, Person, Pill, Segmented, Spark, Ta
 export function Overview({ t, go }: { t: Team; go: (v: number) => void; signals: Signal[] }) {
   const today = Math.min(SIM.max, Math.max(SIM.min, t.people.length || SIM.min));
   const [n, setN] = useState(today);
+  // Follow the real team size when it changes (saved data loading, "Load example", adding people).
+  useEffect(() => setN(today), [today]);
   const [mode, setMode] = useState<Mode>("asis");
   const s = snapshot(n, mode);
   const asis = snapshot(n, "asis");
@@ -53,8 +55,8 @@ export function Overview({ t, go }: { t: Team; go: (v: number) => void; signals:
       label: "Measurable goals",
       value: `${krOk}`,
       unit: `/ ${krAll} KRs`,
-      delta: krAll - krOk ? `${krAll - krOk} need a number + date` : "all measurable",
-      tone: krAll - krOk ? "text-warn" : "text-good",
+      delta: krAll - krOk ? `${krAll - krOk} need a number + date` : krAll ? "all measurable" : "no Key Results yet",
+      tone: krAll - krOk ? "text-warn" : krAll ? "text-good" : "text-faint",
       spark: krPer.map((x) => x || 0.3),
       sparkTone: "accent" as const,
       view: 3,
@@ -137,7 +139,7 @@ export function Overview({ t, go }: { t: Team; go: (v: number) => void; signals:
               </span>
               <span className={`mt-1.5 block truncate text-[12px] font-medium ${k.tone}`}>{k.delta}</span>
             </span>
-            <span className="hidden sm:block">
+            <span className="hidden sm:block lg:hidden 2xl:block">
               <Spark values={k.spark} tone={k.sparkTone} />
             </span>
           </button>

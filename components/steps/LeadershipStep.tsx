@@ -20,6 +20,7 @@ export function LeadershipStep({ t, set }: StepProps) {
 
   return (
     <Split
+      focus={sel}
       main={
         <>
           <Card>

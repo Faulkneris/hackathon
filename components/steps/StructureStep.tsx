@@ -35,6 +35,7 @@ export function StructureStep({ t, set }: StepProps) {
 
   return (
     <Split
+      focus={sel}
       main={
         <>
           <Card>
@@ -155,7 +156,7 @@ export function StructureStep({ t, set }: StepProps) {
                   <Text label="Task" value={k.task} onChange={(v) => upd(k.id, { task: v })} />
                   <Text label="h/week" type="number" value={k.hours} onChange={(v) => upd(k.id, { hours: Number(v) || 0 })} />
                 </div>
-                <Select label="Founder" value={k.founderId} options={founders(t).map((f) => ({ value: f.id, label: f.name }))} onChange={(v) => upd(k.id, { founderId: v })} />
+                <Select label="Founder" value={k.founderId} options={founders(t).map((f) => ({ value: f.id, label: f.name }))} onChange={(v) => upd(k.id, { founderId: v, decider: k.decider === k.founderId ? v : k.decider })} />
                 <label className="flex cursor-pointer items-center justify-between rounded-[12px] bg-surface2 px-3 py-2.5 ring-1 ring-line">
                   <span className="text-[13px] font-medium">Could a hire do it?</span>
                   <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--accent))]" checked={k.hireCould} onChange={(e) => upd(k.id, { hireCould: e.target.checked })} />

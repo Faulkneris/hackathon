@@ -80,8 +80,9 @@ export default function Outgrow() {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const saved = JSON.parse(raw);
-        if (saved?.team?.people) setTeam(saved.team);
-        if (typeof saved?.view === "number") setView(saved.view);
+        // Fill in any missing parts so old or damaged saved data can't crash the app.
+        if (Array.isArray(saved?.team?.people)) setTeam({ ...blankTeam(), ...saved.team });
+        if (typeof saved?.view === "number") setView(Math.max(0, Math.min(6, Math.round(saved.view))));
       }
     } catch {}
     setLoaded(true);

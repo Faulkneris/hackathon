@@ -18,6 +18,7 @@ export function PulseStep({ t, set }: StepProps) {
 
   return (
     <Split
+      focus={who}
       main={
         <>
           <Card>

@@ -19,6 +19,7 @@ export function RolesStep({ t, set }: StepProps) {
 
   return (
     <Split
+      focus={sel}
       main={
         <div className="grid gap-3 sm:grid-cols-2">
           {hs.map((x) => {

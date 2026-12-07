@@ -32,8 +32,20 @@ export function multiBoss(t: Team) {
 }
 
 // ---------- OKR ----------
-const DATE_RE =
-  /\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?\b|\b\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+\d{4})?|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+\d{1,2}(?:st|nd|rd|th)?)?(?:,?\s+\d{4})?\b|\bQ[1-4](?:\s+\d{4})?\b|\b(?:end of|by)\s+(?:week|month)\s+\d+\b/i;
+// Whole month words only, so "Decrease", "marketing" or "Junior" are not read as dates.
+const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b\\.?";
+const DATE_RE = new RegExp(
+  [
+    "\\b\\d{4}-\\d{1,2}-\\d{1,2}\\b", // 2027-03-31
+    "\\b\\d{1,2}[./-]\\d{1,2}[./-]\\d{2,4}\\b", // 31.03.2027, 31/3/27 (a decimal like 4.5 is not a date)
+    "\\b\\d{1,2}/\\d{1,2}\\b", // 31/3
+    `\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}(?:\\s+\\d{4})?`, // 31 Mar 2027
+    `\\b${MONTH}(?:\\s+\\d{1,2}(?:st|nd|rd|th)?\\b)?(?:,?\\s+\\d{4})?`, // March 31, 2027
+    "\\bQ[1-4](?:\\s+\\d{4})?\\b", // Q2 2027
+    "\\b(?:end of|by)\\s+(?:week|month)\\s+\\d+\\b", // by week 6
+  ].join("|"),
+  "i",
+);
 
 export function isMeasurable(kr: string) {
   const m = kr.match(DATE_RE);
@@ -133,7 +145,7 @@ export function collectFixes(t: Team): Fix[] {
 
   for (const h of hires(t)) {
     const i = stuckAt(adkarOf(t, h.id));
-    if (i >= 0 && t.adkar[h.id])
+    if (i >= 0)
       out.push({ kotter: ADKAR_KOTTER[i], from: "ADKAR", text: `${h.name} is stuck at ${ADKAR[i].name}: ${ADKAR[i].fix}` });
   }
   return out;
