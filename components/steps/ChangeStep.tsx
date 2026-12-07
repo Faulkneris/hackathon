@@ -21,7 +21,7 @@ export function ChangeStep({ t, set }: StepProps) {
       <Card>
         <CardHead
           title="Your change plan"
-          meta={`${total} fixes from steps 2–5 · Lewin's 3 phases · Kotter's 8 steps`}
+          meta={`${total} fixes, in order`}
           right={<CopyButton text={planText(t)} label="Copy plan" />}
         />
         <div className="grid gap-3 lg:grid-cols-3">
@@ -34,9 +34,8 @@ export function ChangeStep({ t, set }: StepProps) {
                 </p>
                 <span className="num text-[12px] text-faint">{ph.steps.reduce((b, s) => b + s.fixes.length, 0)}</span>
               </div>
-              <p className="px-1 pb-3 text-[12px] leading-snug text-muted">{ph.explain}</p>
               <div className="space-y-2">
-                {ph.steps.map((s) => (
+                {ph.steps.filter((s) => s.fixes.length).map((s) => (
                   <div key={s.n} className="rounded-[12px] bg-surface p-3 ring-1 ring-line">
                     <p className="text-[12px] font-medium text-faint">
                       Kotter {s.n} · <span className="text-fg">{s.name}</span>
@@ -49,9 +48,7 @@ export function ChangeStep({ t, set }: StepProps) {
                           </li>
                         ))}
                       </ul>
-                    ) : (
-                      <p className="mt-1 text-[12px] text-faint">Nothing flagged</p>
-                    )}
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -62,7 +59,7 @@ export function ChangeStep({ t, set }: StepProps) {
 
       <Card className="!px-0 !pb-1">
         <div className="px-4 sm:px-5">
-          <CardHead title="Who is on board" meta="ADKAR · tap what each person already has" />
+          <CardHead title="Who is on board" meta="tap what each person already has" />
         </div>
         <div className="divide-y divide-line">
           {hires(t).map((h) => {
@@ -92,7 +89,7 @@ export function ChangeStep({ t, set }: StepProps) {
                 <p className={`text-[12px] lg:w-[220px] ${i >= 0 ? "text-muted" : "text-good"}`}>
                   {i >= 0 ? (
                     <>
-                      <b className="text-bad">Stuck at {ADKAR[i].name}.</b> {ADKAR[i].fix}
+                      <b className="text-bad">Stuck at {ADKAR[i].name}</b>
                     </>
                   ) : (
                     "All five in place ✓"

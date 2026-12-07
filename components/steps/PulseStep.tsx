@@ -60,7 +60,6 @@ export function PulseStep({ t, set }: StepProps) {
                   <p className="mt-1 text-[14px] leading-snug text-muted">
                     <b className="text-fg">Fix this week:</b> {PULSE.statements[p.lowest].fix}
                   </p>
-                  <p className="mt-3 text-[12px] leading-snug text-faint">{PULSE.note}</p>
                 </div>
               </div>
             </Card>
@@ -114,7 +113,6 @@ export function PulseStep({ t, set }: StepProps) {
         ) : (
           <Card>
             <CardHead title="Pass the phone" meta={`${p.n} of ${hires(t).length} answered`} />
-            <p className="mb-3 text-[13px] leading-snug text-muted">Each hire answers 5 statements privately. Founders only see the averages.</p>
             <ul className="divide-y divide-line">
               {hires(t).map((h) => {
                 const answered = Array.isArray(t.pulse[h.id]);

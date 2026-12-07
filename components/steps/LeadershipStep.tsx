@@ -5,7 +5,7 @@ import { dLevel, hires, leadOf, neededStyle, styleLabel } from "@/lib/calc";
 import { COMMITMENT, COMPETENCE, D_LEVELS, STYLES } from "@/lib/theory";
 import type { Style } from "@/lib/theory";
 import type { Lead, StepProps } from "@/lib/types";
-import { Avatar, Card, CardHead, Label, Button, Person, Pill, Segmented, Select, Split, Td, Th, focusDetail, rowCls } from "../ui";
+import { Avatar, Card, CardHead, Label, Button, Person, Pill, Segmented, Select, Split, focusDetail } from "../ui";
 
 export function LeadershipStep({ t, set }: StepProps) {
   const hs = hires(t);
@@ -31,7 +31,17 @@ export function LeadershipStep({ t, set }: StepProps) {
       main={
         <>
           <Card>
-            <CardHead title="Who needs which style" meta="Hersey & Blanchard" />
+            <CardHead
+              title="Who needs which style"
+              meta={wrong.length ? `${wrong.length} led the wrong way` : "every style fits"}
+              right={
+                wrong.length > 0 && (
+                  <Button className="!h-8 !px-3" onClick={applyAll}>
+                    Fix all {wrong.length}
+                  </Button>
+                )
+              }
+            />
             <div className="relative grid grid-cols-2 gap-2 pb-6 pl-6">
               <span className="absolute bottom-6 left-0 top-0 flex w-4 rotate-180 items-center justify-center text-[11px] font-medium text-faint [writing-mode:vertical-rl]">
                 Supportive behaviour →
@@ -71,54 +81,6 @@ export function LeadershipStep({ t, set }: StepProps) {
             </div>
           </Card>
 
-          <Card className="!px-0 !pb-1">
-            <div className="px-4 sm:px-5">
-              <CardHead
-                title="Everyone"
-                meta={`${wrong.length} led the wrong way`}
-                right={
-                  wrong.length > 0 && (
-                    <Button className="!h-8 !px-3" onClick={applyAll}>
-                      Use recommended style for all {wrong.length}
-                    </Button>
-                  )
-                }
-              />
-            </div>
-            <div className="overflow-x-auto px-1 sm:px-2">
-              <table className="w-full min-w-[560px]">
-                <thead>
-                  <tr>
-                    <Th>Person</Th>
-                    <Th>Development level</Th>
-                    <Th>Needs</Th>
-                    <Th>Gets now</Th>
-                    <Th className="text-right">Fit</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {hs.map((x) => {
-                    const lx = leadOf(t, x.id);
-                    const nx = neededStyle(lx);
-                    const dx = dLevel(lx);
-                    return (
-                      <tr key={x.id} onClick={() => setSel(x.id)} className={rowCls(x.id === h.id)}>
-                        <Td>
-                          <Person name={x.name} sub={x.title} />
-                        </Td>
-                        <Td className="text-muted">
-                          {dx} · {D_LEVELS[dx].name}
-                        </Td>
-                        <Td className="font-medium">{styleLabel(nx)}</Td>
-                        <Td className={lx.current !== nx ? "text-bad" : "text-muted"}>{styleLabel(lx.current)}</Td>
-                        <Td className="text-right">{lx.current === nx ? <Pill tone="good">Fits</Pill> : <Pill tone="bad">Mismatch</Pill>}</Td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </Card>
         </>
       }
       side={

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRight, Plus, Trash2 } from "lucide-react";
-import { founderLoad, founders, hires, isHandedOff, multiBoss, nameOf, uid } from "@/lib/calc";
+import { founderLoad, founders, hires, isHandedOff, nameOf, uid } from "@/lib/calc";
 import { FAYOL } from "@/lib/theory";
 import type { FounderTask, StepProps } from "@/lib/types";
 import { Avatar, Bar, Button, Card, CardHead, Person, Pill, Select, Split, Td, Text, Th, focusDetail, rowCls } from "../ui";
@@ -17,8 +17,6 @@ export function StructureStep({ t, set }: StepProps) {
   const upd = (id: string, patch: Partial<FounderTask>) => set((x) => ({ ...x, tasks: x.tasks.map((y) => (y.id === id ? { ...y, ...patch } : y)) }));
   const hireOpts = [{ value: "", label: "— pick a hire —" }, ...hires(t).map((h) => ({ value: h.id, label: `${h.name} · ${h.title}` }))];
   const allOpts = t.people.map((p) => ({ value: p.id, label: p.name || "(no name)" }));
-  const bosses = multiBoss(t);
-  const overloaded = founders(t).filter((f) => founderLoad(t, f).overloaded);
   const handOff = t.tasks.filter((x) => x.hireCould && !isHandedOff(x));
   const ready = handOff.filter((x) => x.handTo);
   const handAll = () => set((x) => ({ ...x, tasks: x.tasks.map((y) => (y.hireCould && y.handTo ? { ...y, decider: y.handTo } : y)) }));
@@ -116,29 +114,6 @@ export function StructureStep({ t, set }: StepProps) {
       }
       side={
         <>
-          <Card>
-            <CardHead title="Fayol's principles" meta="checked live" />
-            <ul className="space-y-3">
-              {[
-                {
-                  name: FAYOL.divisionOfWork.principle,
-                  ok: !overloaded.length && !handOff.length,
-                  text: overloaded.length ? `${overloaded.map((f) => f.name).join(", ")} over 50 h; ${handOff.length} tasks to hand off` : `${handOff.length} tasks to hand off`,
-                },
-                { name: FAYOL.authority.principle, ok: !handOff.length, text: handOff.length ? `${handOff.length} tasks: the founder still decides` : "Whoever does the task decides it" },
-                { name: FAYOL.unityOfCommand.principle, ok: !bosses.length, text: bosses.length ? `${bosses.map((b) => b.name).join(", ")} has two bosses` : "Everyone has one boss" },
-              ].map((r) => (
-                <li key={r.name} className="flex items-start gap-3">
-                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.ok ? "bg-good" : "bg-bad"}`} />
-                  <div>
-                    <p className="text-[13px] font-medium">{r.name}</p>
-                    <p className="text-[12px] leading-snug text-muted">{r.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Card>
-
           {k && (
             <Card>
               <div className="mb-3 flex items-center justify-between">
@@ -166,7 +141,7 @@ export function StructureStep({ t, set }: StepProps) {
                 <Select label="Who decides alone?" value={k.decider} options={allOpts} onChange={(v) => upd(k.id, { decider: v })} />
                 {k.hireCould && !isHandedOff(k) && (
                   <div className="rounded-[12px] bg-warnsoft px-3 py-2.5 text-[13px] leading-snug text-warn">
-                    <b>{FAYOL.authority.principle}:</b> {k.handTo ? `${nameOf(t, k.handTo)} should do it and decide it.` : "pick a hire first."}
+                    {k.handTo ? `${nameOf(t, k.handTo)} should do it and decide it.` : "pick a hire first."}
                     {k.handTo && (
                       <Button className="mt-2.5 w-full" onClick={() => upd(k.id, { decider: k.handTo })}>
                         Hand off to {nameOf(t, k.handTo)} · saves {k.hours} h <ArrowRight size={14} />

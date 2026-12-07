@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { founders, hires, nameOf, uid } from "@/lib/calc";
 import type { Person as P, StepProps } from "@/lib/types";
-import { Avatar, AvatarStack, Button, Card, CardHead, Label, Person, Pill, Split, Td, Text, Th, focusDetail, rowCls } from "../ui";
+import { Avatar, Button, Card, CardHead, Label, Person, Split, Text, focusDetail } from "../ui";
 
 export function TeamStep({ t, set }: StepProps) {
   const firstIssue = hires(t).find((h) => h.reportsTo.length > 1)?.id ?? t.people[0]?.id ?? "";
@@ -69,7 +69,6 @@ export function TeamStep({ t, set }: StepProps) {
           </div>
         );
       });
-  const isNew = (q: P) => q.start && Date.now() - new Date(q.start).getTime() < 1000 * 60 * 60 * 24 * 90;
 
   return (
     <Split
@@ -77,13 +76,25 @@ export function TeamStep({ t, set }: StepProps) {
       main={
         <>
           <Card>
-            <CardHead title="Org chart" meta="who reports to whom" right={two.length ? <Pill tone="bad">{two.length} with two bosses</Pill> : <Pill tone="good">One boss each</Pill>} />
+            <CardHead title="Org chart" meta={two.length ? `${two.length} with two bosses` : "one boss each"} right={
+                <div className="flex gap-1.5">
+                  <Button variant="ghost" className="!h-8 !px-2.5" onClick={() => add(true)}>
+                    <Plus size={14} /> Founder
+                  </Button>
+                  <Button variant="ghost" className="!h-8 !px-2.5" onClick={() => add(false)}>
+                    <Plus size={14} /> Hire
+                  </Button>
+                </div>
+              }
+            />
             <div className="grid gap-3 sm:grid-cols-3">
               {founders(t).map((f) => {
                 const team = hires(t).filter((h) => h.reportsTo.includes(f.id));
                 return (
                   <div key={f.id} className="rounded-[14px] bg-surface2 p-3 ring-1 ring-line">
-                    <Person name={f.name} sub={`${team.length} direct reports`} size={32} ring={team.length > 5 ? "bad" : undefined} />
+                    <button type="button" onClick={() => setSel(f.id)} className="text-left">
+                      <Person name={f.name} sub={`${team.length} direct reports`} size={32} ring={team.length > 5 ? "bad" : undefined} />
+                    </button>
                     <div className="ml-4 mt-2 space-y-1.5 border-l border-line pl-4 pt-1">
                       {tree(f.id, [])}
                       {!team.length && <p className="text-[12px] text-faint">No reports yet</p>}
@@ -107,69 +118,6 @@ export function TeamStep({ t, set }: StepProps) {
             )}
           </Card>
 
-          <Card className="!px-0 !pb-1">
-            <div className="px-4 sm:px-5">
-              <CardHead
-                title="People"
-                meta={`${founders(t).length} founders · ${hires(t).length} hires`}
-                right={
-                  <div className="flex gap-1.5">
-                    <Button variant="ghost" className="!h-8 !px-2.5" onClick={() => add(true)}>
-                      <Plus size={14} /> Founder
-                    </Button>
-                    <Button variant="ghost" className="!h-8 !px-2.5" onClick={() => add(false)}>
-                      <Plus size={14} /> Hire
-                    </Button>
-                  </div>
-                }
-              />
-            </div>
-            <div className="overflow-x-auto px-1 sm:px-2">
-              <table className="w-full min-w-[560px]">
-                <thead>
-                  <tr>
-                    <Th>Person</Th>
-                    <Th>Reports to</Th>
-                    <Th>Started</Th>
-                    <Th className="text-right">Status</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {t.people.map((q) => (
-                    <tr key={q.id} onClick={() => setSel(q.id)} className={rowCls(q.id === p?.id)}>
-                      <Td>
-                        <Person name={q.name} sub={q.title} />
-                      </Td>
-                      <Td>
-                        {q.founder ? (
-                          <span className="text-faint">—</span>
-                        ) : (
-                          <span className="flex items-center gap-2">
-                            <AvatarStack names={q.reportsTo.map((id) => nameOf(t, id))} />
-                            <span className="truncate text-muted">{q.reportsTo.map((id) => nameOf(t, id)).join(" + ")}</span>
-                          </span>
-                        )}
-                      </Td>
-                      <Td className="num text-muted">{q.start ? new Date(q.start).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "—"}</Td>
-                      <Td className="text-right">
-                        {q.founder ? (
-                          <Pill tone="accent">Founder</Pill>
-                        ) : q.reportsTo.length > 1 ? (
-                          <Pill tone="bad">Two bosses</Pill>
-                        ) : q.reportsTo.length === 0 ? (
-                          <Pill tone="warn">No manager</Pill>
-                        ) : isNew(q) ? (
-                          <Pill tone="neutral">New</Pill>
-                        ) : (
-                          <Pill tone="good">OK</Pill>
-                        )}
-                      </Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
         </>
       }
       side={
@@ -221,7 +169,7 @@ export function TeamStep({ t, set }: StepProps) {
                     </div>
                     {p.reportsTo.length > 1 && (
                       <div className="mt-3 rounded-[12px] bg-badsoft px-3 py-2.5 text-[13px] leading-snug text-bad">
-                        <b>Fayol · unity of command:</b> one manager per person. Keep one:
+                        <b>Two bosses.</b> Keep one:
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {p.reportsTo.map((id) => (
                             <Button key={id} className="!h-8 !px-3" onClick={() => update(p.id, { reportsTo: [id] })}>
